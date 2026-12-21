@@ -16,13 +16,11 @@ Historias del Sprint 1: IT-01 (arquitectura), HU-02 (empresas), HU-03 (escenario
 
 ## Integrantes y roles
 
-<!-- Supuesto: los roles se describen según las tareas asignadas en SPRINT1_EJECUCION.md. -->
-
 | Integrante | Rol en el equipo | Responsabilidades en el Sprint 1 |
 |---|---|---|
-| Sebastián Pauta | Desarrollador – repositorio, motor de cálculo y cierre del sprint | IT-01 (repositorio y decisiones técnicas), HU-07 (sumatorias y coeficientes), HU-08 (proyección HALF_UP), evidencias y Sprint Review |
-| Justin Miranda | Desarrollador – estructura del proyecto y datos de entrada | IT-01 (proyecto Next.js y Prisma), HU-03 (escenarios), HU-04 (ventas históricas), HU-07 (pantalla de resultados) |
-| Francisco Gálvez | Desarrollador – modelo de datos y configuración | IT-01 (modelo de datos), HU-02 (empresas), HU-06 (líneas de producto), HU-08 (tabla de proyección) |
+| Sebastián Pauta | Scrum Master | IT-01 (repositorio y decisiones técnicas), HU-07 (sumatorias y coeficientes), HU-08 (proyección HALF_UP), evidencias y Sprint Review |
+| Justin Miranda | Desarrollador | IT-01 (proyecto Next.js y Prisma), HU-03 (escenarios), HU-04 (ventas históricas), HU-07 (pantalla de resultados) |
+| Francisco Gálvez | Desarrollador | IT-01 (modelo de datos), HU-02 (empresas), HU-06 (líneas de producto), HU-08 (tabla de proyección) |
 
 ---
 
