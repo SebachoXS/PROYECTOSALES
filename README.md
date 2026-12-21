@@ -95,4 +95,42 @@ La guía paso a paso de cada tarea está en [SPRINT1_EJECUCION.md](SPRINT1_EJECU
 
 ## Instalación
 
-> Sección pendiente: la completa Justin en la tarea TI-01.3, cuando exista el proyecto Next.js.
+### Windows
+
+1. Copie `.env.example` como `.env`:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   No es necesario instalar un servidor de base de datos.
+
+2. Instale las dependencias:
+
+   ```powershell
+   npm install
+   ```
+
+3. Cree la base de datos SQLite local:
+
+   ```powershell
+   npx prisma migrate dev
+   ```
+
+4. Cargue los datos de ejemplo:
+
+   ```powershell
+   npm run db:seed
+   ```
+
+5. Ejecute las pruebas:
+
+   ```powershell
+   npm test
+   ```
+
+6. Inicie el servidor de desarrollo:
+
+   ```powershell
+   npm run dev
+   ```
