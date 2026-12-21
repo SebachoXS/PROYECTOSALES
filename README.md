@@ -1,1 +1,100 @@
-# PROYECTOSALES
+# ProyecSales
+
+Sistema web **multiempresa** para elaborar el **presupuesto de ventas por el método de mínimos cuadrados**. El analista registra una empresa, crea escenarios de presupuesto, carga las ventas históricas y las líneas de producto, y el sistema calcula la ecuación de tendencia `Y = a + bX` y proyecta las unidades de los próximos períodos.
+
+Proyecto del **Grupo 2**.
+
+---
+
+## Objetivo del Sprint 1
+
+> El analista configura una empresa con sus datos y obtiene la ecuación de mínimos cuadrados y la proyección de unidades, con resultados iguales a los casos de prueba 1 (Calzados Andinos) y 2 (Empresa Trimestral).
+
+Historias del Sprint 1: IT-01 (arquitectura), HU-02 (empresas), HU-03 (escenarios), HU-04 (ventas históricas), HU-06 (líneas de producto), HU-07 (cálculo de a, b y ecuación), HU-08 (proyección de unidades).
+
+---
+
+## Integrantes y roles
+
+<!-- Supuesto: los roles se describen según las tareas asignadas en SPRINT1_EJECUCION.md. -->
+
+| Integrante | Rol en el equipo | Responsabilidades en el Sprint 1 |
+|---|---|---|
+| Sebastián Pauta | Desarrollador – repositorio, motor de cálculo y cierre del sprint | IT-01 (repositorio y decisiones técnicas), HU-07 (sumatorias y coeficientes), HU-08 (proyección HALF_UP), evidencias y Sprint Review |
+| Justin Miranda | Desarrollador – estructura del proyecto y datos de entrada | IT-01 (proyecto Next.js y Prisma), HU-03 (escenarios), HU-04 (ventas históricas), HU-07 (pantalla de resultados) |
+| Francisco Gálvez | Desarrollador – modelo de datos y configuración | IT-01 (modelo de datos), HU-02 (empresas), HU-06 (líneas de producto), HU-08 (tabla de proyección) |
+
+---
+
+## Stack tecnológico
+
+Las versiones se instalan **siempre de forma explícita** (`@latest` instala Next 16 y Prisma 7, que no se usan en este proyecto).
+
+| Tecnología | Versión | Uso |
+|---|---|---|
+| Next.js (App Router) | 15.x | Aplicación web; en el Sprint 1 solo **Server Actions** |
+| React | 19 | Interfaz |
+| TypeScript | 5.x | Lenguaje |
+| Prisma ORM | 6.x | Acceso a datos (`prisma-client-js`) |
+| SQLite | archivo `prisma/dev.db` | Base de datos local, sin servidor |
+| decimal.js | última 10.x | Cálculos exactos y redondeo `ROUND_HALF_UP` |
+| Zod | 3.x | Validación de formularios |
+| Vitest + vite-tsconfig-paths | última | Pruebas unitarias |
+| CSS simple | — | `globals.css` / CSS Modules, sin librerías de componentes |
+
+Sprints siguientes: **jose + bcryptjs** (API con JWT, Sprint 2), **Render** (despliegue, Sprint 3), **Kotlin** (aplicación móvil). Detalle y motivos en [docs/decisiones-tecnicas.md](docs/decisiones-tecnicas.md).
+
+---
+
+## Estrategia de ramas
+
+- `main` contiene solo trabajo revisado e integrado mediante Pull Request.
+- Una rama por historia, con el formato `feature/<HISTORIA>-<descripcion>`.
+- Nunca se hace `git push --force` en ramas compartidas.
+
+| Historia | Rama | Revisor del PR |
+|---|---|---|
+| IT-01 | `feature/IT-01-arquitectura` | Sebastián |
+| HU-02 | `feature/HU-02-empresas` | Justin |
+| HU-03 | `feature/HU-03-escenarios` | Francisco |
+| HU-04 | `feature/HU-04-historicos` | Sebastián |
+| HU-06 | `feature/HU-06-lineas` | Justin |
+| HU-07 | `feature/HU-07-calculo` | Francisco |
+| HU-08 | `feature/HU-08-proyeccion` | Justin |
+| TI-00 | `feature/TI-00-sprint-review` | Francisco |
+
+---
+
+## Convención de commits
+
+Cada commit corresponde a una tarea y sigue el formato:
+
+```
+TI-XX.X: descripción en español, en minúsculas y en infinitivo o sustantivo
+```
+
+Ejemplo: `TI-02.1: registro, edición y listado de empresas`.
+
+Cada integrante hace sus commits con **su propio nombre y el correo de su cuenta de GitHub**:
+
+```bash
+git config --global user.name "Nombre Apellido"
+git config --global user.email "correo-de-su-github"
+```
+
+---
+
+## Flujo de Pull Request
+
+1. Al terminar la última tarea de una historia, el responsable abre un Pull Request de la rama de la historia hacia `main`, con el título de la historia (p. ej. `HU-02: Registrar empresa`).
+2. **La revisión es obligatoria:** el revisor asignado en la tabla de ramas revisa el código, ejecuta las pruebas y aprueba (o pide cambios).
+3. Solo con la aprobación se integra con **Merge pull request** (sin squash, para conservar el autor de cada commit).
+4. Después de integrar, el resto del equipo actualiza su copia con `git checkout main && git pull`.
+
+La guía paso a paso de cada tarea está en [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
+
+---
+
+## Instalación
+
+> Sección pendiente: la completa Justin en la tarea TI-01.3, cuando exista el proyecto Next.js.

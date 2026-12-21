@@ -1,7 +1,7 @@
 # SPRINT1_EJECUCION.md – ProyecSales, Grupo 2
 
 > **Cómo se usa este archivo**
-> 1. Está en la raíz del repositorio `proyecsales` (lo sube Sebastián en TI-01.1) y `CLAUDE.md` le dice a Claude que lo lea.
+> 1. Está en la raíz del repositorio `PROYECTOSALES` (lo sube Sebastián en TI-01.1) y `CLAUDE.md` le dice a Claude que lo lea.
 > 2. Cada integrante abre el repositorio en VS Code con **su propia cuenta de Claude** (Claude Code) y su Git configurado con **su nombre y el correo de su GitHub**.
 > 3. Le escribe a su Claude solo: **`ejecuta TI-02.1`** (la tarea que le toca según la tabla).
 > 4. Claude hace la tarea, ejecuta las pruebas, hace el commit y el push. Luego avisa por el grupo y sigue la siguiente persona.
@@ -30,7 +30,7 @@ Cuando el usuario diga **"ejecuta TI-XX.X"**:
    git commit -m "<mensaje del bloque>"
    git push -u origin <rama>
    ```
-8. Si el bloque dice **"Cierra la historia"**, indica al usuario que abra el Pull Request en GitHub (`https://github.com/SebachoXS/proyecsales/compare/main...<rama>`), con el título y el revisor indicados, y que el revisor lo apruebe antes de integrarlo a `main` (Merge pull request, sin squash).
+8. Si el bloque dice **"Cierra la historia"**, indica al usuario que abra el Pull Request en GitHub (`https://github.com/SebachoXS/PROYECTOSALES/compare/main...<rama>`), con el título y el revisor indicados, y que el revisor lo apruebe antes de integrarlo a `main` (Merge pull request, sin squash).
 9. **Informe final** al usuario, en español y breve: qué archivos creaste, qué criterios PA cubre, resultado de las pruebas, supuestos y el mensaje para el grupo: *"TI-XX.X terminada y subida a <rama>. Sigue: <siguiente tarea y responsable>"*.
 
 Nunca: compartas cuentas, hagas commits a nombre de otro, uses `git push --force` en ramas compartidas, ni modifiques archivos que pertenecen a otra tarea salvo para integrarlos (importar una función, agregar un enlace).
@@ -132,7 +132,7 @@ docs/                     modelo-datos.md, SPRINT1_EVIDENCIAS.md
 
 ### TI-01.1 – Definir tecnologías y crear el repositorio con ramas y README
 - **Responsable:** Sebastián Pauta · **Historia:** IT-01 · **Rama:** `feature/IT-01-arquitectura` · **Horas:** 3
-- **Requiere:** repositorio `SebachoXS/proyecsales` con el commit inicial; Francisco y Justin agregados como colaboradores (Settings → Collaborators, rol Write).
+- **Requiere:** repositorio `SebachoXS/PROYECTOSALES` con el commit inicial; Francisco y Justin agregados como colaboradores (Settings → Collaborators, rol Write).
 - **Hacer:**
   1. Crear la rama desde `main`.
   2. `README.md`: nombre ProyecSales, descripción, objetivo del Sprint 1, integrantes y roles, stack con versiones (PARTE B), estrategia de ramas (tabla de la PARTE B), convención de commits `TI-XX.X: descripción`, flujo de PR con revisión obligatoria, sección "Instalación" (la completa Justin en TI-01.3).
