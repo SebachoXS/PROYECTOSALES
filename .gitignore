@@ -1,0 +1,36 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Producción
+build/
+
+# Pruebas
+coverage/
+
+# Variables de entorno (se sube solo .env.example)
+.env
+.env*.local
+
+# Base de datos SQLite local (cada integrante la crea con migrate + seed)
+*.db
+*.db-journal
+
+# TypeScript
+*.tsbuildinfo
+
+# Registros
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
