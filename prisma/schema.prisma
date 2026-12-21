@@ -1,3 +1,7 @@
+// Modelo de datos de ProyecSales. Diagrama y descripción: docs/modelo-datos.md
+// SQLite no admite enum: los valores fijos se guardan como String y se validan
+// con Zod y las constantes de lib/constantes.ts.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -5,4 +9,83 @@ generator client {
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id                String      @id @default(cuid())
+  nombre            String
+  /// Nombre sin mayúsculas ni espacios sobrantes; garantiza la unicidad.
+  nombreNormalizado String      @unique
+  unidadMedida      String
+  moneda            String      @default("USD")
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  escenarios        Escenario[]
+
+  @@map("empresa")
+}
+
+model Escenario {
+  id          String           @id @default(cuid())
+  empresaId   String
+  empresa     Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nombre      String
+  /// Valores permitidos: SEMANAL | MENSUAL | TRIMESTRAL | ANUAL
+  tipoPeriodo String
+  /// Períodos a proyectar: entero de 1 a 12.
+  horizonte   Int              @default(3)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  ventas      VentaHistorica[]
+  lineas      LineaProducto[]
+
+  @@unique([empresaId, nombre])
+  @@map("escenario")
+}
+
+model VentaHistorica {
+  id          String    @id @default(cuid())
+  escenarioId String
+  escenario   Escenario @relation(fields: [escenarioId], references: [id], onDelete: Cascade)
+  /// Número de período: consecutivo desde 1, lo asigna el sistema.
+  x           Int
+  etiqueta    String?
+  unidades    Int
+
+  @@unique([escenarioId, x])
+  @@map("venta_historica")
+}
+
+model LineaProducto {
+  id            String          @id @default(cuid())
+  escenarioId   String
+  escenario     Escenario       @relation(fields: [escenarioId], references: [id], onDelete: Cascade)
+  nombre        String
+  /// Porcentaje (> 0 y <= 100). Los 2 decimales los garantiza Zod.
+  participacion Decimal
+  /// Precio en USD (> 0). Los 2 decimales los garantiza Zod.
+  precio        Decimal
+  orden         Int
+  /// Línea padre; null en el nivel principal (subcategorías: HU-23, Sprint 2).
+  parentId      String?
+  // Supuesto: al eliminar una línea padre se eliminan también sus subcategorías.
+  padre         LineaProducto?  @relation("Subcategorias", fields: [parentId], references: [id], onDelete: Cascade)
+  hijos         LineaProducto[] @relation("Subcategorias")
+
+  @@index([escenarioId])
+  @@index([parentId])
+  @@map("linea_producto")
+}
+
+/// Reservado para el Sprint 2 (autenticación).
+model Usuario {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  nombre       String
+  passwordHash String
+  /// Valores permitidos: ADMINISTRADOR | ANALISTA | GERENTE
+  rol          String
+  createdAt    DateTime @default(now())
+
+  @@map("usuario")
 }
