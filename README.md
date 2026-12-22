@@ -60,6 +60,7 @@ Sprints siguientes: **jose + bcryptjs** (API con JWT, Sprint 2), **Render** (des
 | HU-07 | `feature/HU-07-calculo` | Francisco |
 | HU-08 | `feature/HU-08-proyeccion` | Justin |
 | TI-00 | `feature/TI-00-sprint-review` | Francisco |
+| UI-01 (mejora de interfaz) | `feature/UI-01-interfaz-moderna` | Justin |
 
 ---
 

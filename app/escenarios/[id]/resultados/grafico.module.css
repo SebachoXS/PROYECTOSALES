@@ -1,0 +1,209 @@
+/* Colores del gráfico: paleta validada (azul/naranja, CVD ΔE 26,6).
+   El naranja queda bajo 3:1 de contraste: se compensa con etiquetas directas,
+   leyenda y las tablas con los valores exactos. */
+.raiz {
+  --serie-historica: #257de0;
+  --serie-proyeccion: #f47230;
+  --no-valida: #dc3c3d;
+  --rejilla: #e7e7e7;
+  --eje: #c2c2c2;
+  --tinta: #191919;
+  --tinta-2: #666666;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  color: var(--tinta-2);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.muestra {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.muestraHistorica {
+  background: var(--serie-historica);
+}
+
+.muestraProyeccion {
+  background: var(--serie-proyeccion);
+}
+
+.muestraRecta {
+  height: 0;
+  border-top: 2px dashed var(--tinta-2);
+}
+
+.muestraNoValida {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--no-valida);
+  border-radius: 50%;
+}
+
+.lienzo {
+  position: relative;
+}
+
+.lienzo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.rejilla {
+  stroke: var(--rejilla);
+  stroke-width: 1;
+}
+
+.base {
+  stroke: var(--eje);
+  stroke-width: 1;
+}
+
+.marcaY {
+  fill: var(--tinta-2);
+  font-size: 12px;
+  text-anchor: end;
+  dominant-baseline: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.marcaX {
+  fill: var(--tinta-2);
+  font-size: 12px;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.tituloEje {
+  fill: var(--tinta-2);
+  font-size: 11px;
+  text-anchor: end;
+}
+
+.zonaProyeccion {
+  fill: #f47230;
+  fill-opacity: 0.05;
+}
+
+.divisor {
+  stroke: var(--eje);
+  stroke-dasharray: 4 4;
+}
+
+.textoZona {
+  fill: var(--tinta-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.recta {
+  stroke: var(--tinta-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  opacity: 0.7;
+}
+
+.lineaHistorica {
+  fill: none;
+  stroke: var(--serie-historica);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.lineaProyeccion {
+  fill: none;
+  stroke: var(--serie-proyeccion);
+  stroke-width: 2;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.puntoHistorico,
+.puntoProyeccion,
+.puntoNoValido {
+  stroke: #ffffff;
+  stroke-width: 2;
+  transition: r 0.12s;
+}
+
+.puntoHistorico {
+  fill: var(--serie-historica);
+}
+
+.puntoProyeccion {
+  fill: var(--serie-proyeccion);
+}
+
+.puntoNoValido {
+  fill: #ffffff;
+  stroke: var(--no-valida);
+}
+
+.etiquetaDirecta {
+  fill: var(--tinta);
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 4px;
+}
+
+.cruz {
+  stroke: var(--tinta-2);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 11rem;
+  padding: 0.6rem 0.75rem;
+  color: var(--tinta);
+  background: #ffffff;
+  border: 1px solid rgb(11 11 11 / 0.1);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px -6px rgb(16 24 40 / 0.18);
+  font-size: 0.82rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--tinta-2);
+}
+
+.tooltip b {
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}

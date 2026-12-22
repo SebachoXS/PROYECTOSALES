@@ -1,40 +1,85 @@
-.tabla input {
-  width: 100%;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #9fb3c8;
-  border-radius: 4px;
-  font: inherit;
+.tabla td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  vertical-align: top;
 }
 
-.tabla td.numero input {
+.tabla td:first-child {
+  padding-top: 0.85rem;
+  color: var(--texto-secundario);
+  font-weight: 600;
+}
+
+.columnaOrden {
+  width: 5rem;
+}
+
+.conSufijo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  color: var(--texto-secundario);
+}
+
+.celdaNumero {
+  max-width: 9rem;
   text-align: right;
-}
-
-.tabla input[aria-invalid="true"] {
-  border-color: #c62828;
-}
-
-.tabla tfoot th {
-  background: #f0f4f8;
+  font-variant-numeric: tabular-nums;
 }
 
 .tabla tfoot th.totalIncorrecto {
-  color: #c62828;
+  color: var(--error-texto);
+}
+
+.medidor {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--superficie-suave);
+  border-radius: var(--radio-sm);
+}
+
+.medidorTexto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.barra {
+  height: 8px;
+  overflow: hidden;
+  background: var(--borde);
+  border-radius: 999px;
+}
+
+.relleno {
+  height: 100%;
+  background: #dc6803;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.rellenoOk {
+  background: #12b76a;
+}
+
+.rellenoError {
+  background: var(--error);
 }
 
 .botonera {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 1rem;
   margin-top: 1rem;
 }
 
-.secundario {
-  color: var(--primary);
-  background: white;
-  border: 1px solid var(--primary);
-}
-
 .nota {
-  color: #52606d;
-  font-style: italic;
+  margin: 1rem 0 0;
+  color: var(--texto-tenue);
+  font-size: 0.85rem;
 }

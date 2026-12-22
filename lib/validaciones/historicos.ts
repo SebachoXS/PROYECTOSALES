@@ -14,11 +14,12 @@ export const esquemaFilaHistorico = z.object({
     .optional()
     .transform((valor) => (valor ? valor : null)),
   // Texto del formulario → número. "" → obligatorio; acepta coma decimal para
-  // poder decir "debe ser entero" en vez de "no es un número".
+  // poder decir "debe ser entero" en vez de "no es un número", y espacios como
+  // separador de miles ("1 240", también U+202F y U+00A0 al copiar de pantalla).
   unidades: z.preprocess(
     (valor) => {
       if (typeof valor !== "string") return valor;
-      const texto = valor.trim().replace(",", ".");
+      const texto = valor.replace(/[\s\u202F\u00A0]/g, "").replace(",", ".");
       return texto === "" ? undefined : Number(texto);
     },
     z

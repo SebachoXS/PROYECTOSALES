@@ -22,6 +22,20 @@ describe("esquemaFilaHistorico – unidades", () => {
     expect(unidadesValidas("1170")).toBe(true);
   });
 
+  it("acepta espacios como separador de miles («1 240», U+202F)", () => {
+    const r = validarFilas([
+      { etiqueta: "", unidades: "1 240" },
+      { etiqueta: "", unidades: "1\u202F320" },
+    ]);
+    expect(r).toEqual({
+      ok: true,
+      datos: [
+        { etiqueta: null, unidades: 1240 },
+        { etiqueta: null, unidades: 1320 },
+      ],
+    });
+  });
+
   it("devuelve mensajes claros por celda", () => {
     const r = validarFilas([
       { etiqueta: "Enero", unidades: "850" },

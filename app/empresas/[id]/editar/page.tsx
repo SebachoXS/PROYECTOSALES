@@ -1,10 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import Migas from "@/app/_componentes/Migas";
 import { editarEmpresa } from "../../actions";
 import FormularioEmpresa from "../../FormularioEmpresa";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Editar empresa" };
 
 export default async function EditarEmpresaPage({
   params,
@@ -17,12 +18,21 @@ export default async function EditarEmpresaPage({
 
   return (
     <>
-      <p>
-        <Link href={`/empresas/${empresa.id}`}>← {empresa.nombre}</Link>
-      </p>
-      <h1>Editar empresa</h1>
+      <Migas
+        items={[
+          { texto: "Empresas", href: "/empresas" },
+          { texto: empresa.nombre, href: `/empresas/${empresa.id}` },
+          { texto: "Editar" },
+        ]}
+      />
+      <div className="cabecera">
+        <div>
+          <h1>Editar empresa</h1>
+          <p>El nombre debe seguir siendo único; la unidad de medida se muestra en todos los resultados.</p>
+        </div>
+      </div>
 
-      <section className="tarjeta">
+      <section className="tarjeta" style={{ maxWidth: "34rem" }}>
         <FormularioEmpresa
           accion={editarEmpresa.bind(null, empresa.id)}
           valoresIniciales={{ nombre: empresa.nombre, unidadMedida: empresa.unidadMedida }}

@@ -1,42 +1,29 @@
-.contador {
-  font-weight: 700;
+.tabla td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  vertical-align: top;
 }
 
-.insuficiente {
-  color: #b45309;
+.tabla td:first-child {
+  padding-top: 0.85rem;
+  color: var(--texto-secundario);
+  font-weight: 600;
 }
 
-.aviso {
-  padding: 0.5rem 0.75rem;
-  color: #7c2d12;
-  background: #fff7ed;
-  border-radius: 4px;
+.columnaX {
+  width: 4rem;
 }
 
-.tabla input {
-  width: 100%;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #9fb3c8;
-  border-radius: 4px;
-  font: inherit;
-}
-
-.tabla td.numero input {
+.celdaNumero {
+  max-width: 12rem;
+  margin-left: auto;
   text-align: right;
-}
-
-.tabla input[aria-invalid="true"] {
-  border-color: #c62828;
+  font-variant-numeric: tabular-nums;
 }
 
 .botonera {
   display: flex;
+  justify-content: space-between;
   gap: 1rem;
   margin-top: 1rem;
-}
-
-.secundario {
-  color: var(--primary);
-  background: white;
-  border: 1px solid var(--primary);
 }
