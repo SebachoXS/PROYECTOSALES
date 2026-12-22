@@ -1,0 +1,40 @@
+.tabla input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #9fb3c8;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.tabla td.numero input {
+  text-align: right;
+}
+
+.tabla input[aria-invalid="true"] {
+  border-color: #c62828;
+}
+
+.tabla tfoot th {
+  background: #f0f4f8;
+}
+
+.tabla tfoot th.totalIncorrecto {
+  color: #c62828;
+}
+
+.botonera {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.secundario {
+  color: var(--primary);
+  background: white;
+  border: 1px solid var(--primary);
+}
+
+.nota {
+  color: #52606d;
+  font-style: italic;
+}
