@@ -11,6 +11,7 @@ describe("Proyección", () => {
     const { a, b } = calcularCoeficientes([850, 920, 980, 1080, 1170]);
     const r = proyectar(a, b, 5, 3);
     expect(r.periodos.map((p) => p.x)).toEqual([6, 7, 8]);
+    expect(r.periodos.map((p) => p.xCentrada)).toEqual([3, 4, 5]);
     expect(unidadesDe(r)).toEqual([1240, 1320, 1400]);
     expect(r.total.toNumber()).toBe(3960);
     expect(r.advertencias).toEqual([]);
@@ -19,6 +20,7 @@ describe("Proyección", () => {
   it("caso 2: 296 / 310 / 325 / 339, total 1 270", () => {
     const { a, b } = calcularCoeficientes([210, 230, 228, 255, 270, 281]);
     const r = proyectar(a, b, 6, 4);
+    expect(r.periodos.map((p) => p.xCentrada)).toEqual([7, 9, 11, 13]);
     expect(unidadesDe(r)).toEqual([296, 310, 325, 339]);
     expect(r.total.toNumber()).toBe(1270);
   });

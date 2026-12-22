@@ -26,14 +26,16 @@ describe("prepararCalculo", () => {
     if (!r.listo) return;
     const c = r.calculo;
 
+    expect(c.metodo).toBe("X_CENTRADA");
+    expect(c.paso).toBe(1);
     expect(c.n).toBe(5);
-    expect(c.sumX.toString()).toBe("15");
+    expect(c.sumX.toString()).toBe("0");
     expect(c.sumY.toString()).toBe("5000");
-    expect(c.sumX2.toString()).toBe("55");
-    expect(c.sumXY.toString()).toBe("15800");
-    expect(c.a.toString()).toBe("760");
+    expect(c.sumX2.toString()).toBe("10");
+    expect(c.sumXY.toString()).toBe("800");
+    expect(c.a.toString()).toBe("1000");
     expect(c.b.toString()).toBe("80");
-    expect(c.ecuacion).toBe("Y = 760 + 80X");
+    expect(c.ecuacion).toBe("Y = 1\u202F000 + 80X");
     expect(c.interpretacion).toBe("Cada período se venden en promedio 80 pares más");
     expect(c.total.toString()).toBe("3960");
     expect(c.periodosValidos).toBe(3);
@@ -43,12 +45,14 @@ describe("prepararCalculo", () => {
   it("copia la tabla de cálculo (X², XY) y las líneas tal como se usaron", () => {
     const r = prepararCalculo(caso1);
     if (!r.listo) throw new Error("debía estar listo");
-    expect(r.calculo.historicos.map((h) => [h.x, h.unidades, h.x2.toString(), h.xy.toString()])).toEqual([
-      [1, 850, "1", "850"],
-      [2, 920, "4", "1840"],
-      [3, 980, "9", "2940"],
-      [4, 1080, "16", "4320"],
-      [5, 1170, "25", "5850"],
+    expect(
+      r.calculo.historicos.map((h) => [h.x, h.xCentrada, h.unidades, h.x2.toString(), h.xy.toString()]),
+    ).toEqual([
+      [1, -2, 850, "4", "-1700"],
+      [2, -1, 920, "1", "-920"],
+      [3, 0, 980, "0", "0"],
+      [4, 1, 1080, "1", "1080"],
+      [5, 2, 1170, "4", "2340"],
     ]);
     expect(r.calculo.historicos[0].etiqueta).toBe("Enero");
     expect(r.calculo.lineas.map((l) => [l.nombre, l.participacion.toString(), l.precio.toString()])).toEqual([
@@ -56,23 +60,26 @@ describe("prepararCalculo", () => {
       ["Caballeros", "35", "45"],
       ["Niños", "20", "28"],
     ]);
-    expect(r.calculo.periodos.map((p) => [p.x, p.unidades.toString(), p.valida])).toEqual([
-      [6, "1240", true],
-      [7, "1320", true],
-      [8, "1400", true],
+    expect(r.calculo.periodos.map((p) => [p.x, p.xCentrada, p.unidades.toString(), p.valida])).toEqual([
+      [6, 3, "1240", true],
+      [7, 4, "1320", true],
+      [8, 5, "1400", true],
     ]);
   });
 
-  it("guarda a y b con 30 decimales cuando no son exactos (caso 2)", () => {
+  it("n par (caso 2): X de 2 en 2, a y b con 30 decimales", () => {
     const r = prepararCalculo({
       ...caso1,
       horizonte: 4,
       historicos: [210, 230, 228, 255, 270, 281].map((unidades, i) => ({ x: i + 1, etiqueta: null, unidades })),
     });
     if (!r.listo) throw new Error("debía estar listo");
-    expect(r.calculo.ecuacion).toBe("Y = 195,4667 + 14,3429X");
-    expect(r.calculo.a.decimalPlaces()).toBeLessThanOrEqual(30);
-    expect(r.calculo.b.toString()).toMatch(/^14\.342857142857142857142857142857$/);
+    expect(r.calculo.paso).toBe(2);
+    expect(r.calculo.historicos.map((h) => h.xCentrada)).toEqual([-5, -3, -1, 1, 3, 5]);
+    expect(r.calculo.ecuacion).toBe("Y = 245,6667 + 7,1714X");
+    expect(r.calculo.interpretacion).toBe("Cada período se venden en promedio 14,3429 pares más");
+    expect(r.calculo.a.toString()).toBe("245.666666666666666666666666666667");
+    expect(r.calculo.b.toString()).toBe("7.171428571428571428571428571429");
     expect(r.calculo.total.toString()).toBe("1270");
   });
 

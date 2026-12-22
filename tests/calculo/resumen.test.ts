@@ -6,7 +6,7 @@ describe("resumirEscenario", () => {
     const r = resumirEscenario([850, 920, 980, 1080, 1170], ["45", "35", "20"], 3);
     expect(r.listo).toBe(true);
     if (r.listo) {
-      expect(r.ecuacion).toBe("Y = 760 + 80X");
+      expect(r.ecuacion).toBe("Y = 1\u202F000 + 80X");
       expect(r.total.toNumber()).toBe(3960);
       expect(r.proyectados).toEqual([1240, 1320, 1400]);
     }

@@ -11,6 +11,7 @@ export const ORIGENES_CALCULO = [
   "EMPRESA",
   "DUPLICADO",
   "CONSULTA",
+  "METODO",
 ] as const;
 export type OrigenCalculo = (typeof ORIGENES_CALCULO)[number];
 
@@ -22,6 +23,7 @@ export const NOMBRES_ORIGEN: Record<OrigenCalculo, string> = {
   EMPRESA: "Cambio en la empresa",
   DUPLICADO: "Escenario duplicado",
   CONSULTA: "Primera consulta de resultados",
+  METODO: "Cambio al método de pares e impares",
 };
 
 export type ResultadoRegistro =
@@ -102,6 +104,8 @@ export async function registrarCalculo(
       vigente: true,
       origen,
       huella: c.huella,
+      metodo: c.metodo,
+      paso: c.paso,
       tipoPeriodo: c.tipoPeriodo,
       horizonte: c.horizonte,
       unidadMedida: c.unidadMedida,
@@ -121,6 +125,7 @@ export async function registrarCalculo(
       historicos: {
         create: c.historicos.map((h) => ({
           x: h.x,
+          xCentrada: h.xCentrada,
           etiqueta: h.etiqueta,
           unidades: h.unidades,
           x2: h.x2.toString(),
@@ -138,6 +143,7 @@ export async function registrarCalculo(
       periodos: {
         create: c.periodos.map((p) => ({
           x: p.x,
+          xCentrada: p.xCentrada,
           valorExacto: p.valorExacto.toString(),
           unidades: p.unidades.toString(),
           valida: p.valida,

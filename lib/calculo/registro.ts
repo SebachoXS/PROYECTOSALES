@@ -2,8 +2,16 @@ import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
-import { calcularCoeficientes, ecuacionTexto, interpretacion } from "./minimosCuadrados";
+import { calcularCoeficientes, ecuacionTexto, interpretacion, pasoX, valorX } from "./minimosCuadrados";
 import { proyectar } from "./proyeccion";
+
+/**
+ * Método con que se calcula. Si el método cambia, cambia la huella y los
+ * escenarios se recalculan.
+ * - X_CENTRADA: pares e impares (ΣX = 0), el método actual.
+ * - X_CONSECUTIVA: X = 1..n, el que se usó antes (solo en cálculos antiguos).
+ */
+export const METODO_ACTUAL = "X_CENTRADA";
 
 /** Decimales con que se guardan a, b y el valor exacto de la recta (columna DECIMAL(65,30)). */
 export const DECIMALES_GUARDADOS = 30;
@@ -23,6 +31,9 @@ export type EntradaCalculo = {
 /** Cálculo listo para guardar: entradas copiadas y todos los resultados. */
 export type CalculoPreparado = {
   huella: string;
+  metodo: typeof METODO_ACTUAL;
+  /** Distancia entre valores de X: 1 si n es impar, 2 si n es par. */
+  paso: 1 | 2;
   tipoPeriodo: string;
   horizonte: number;
   unidadMedida: string;
@@ -39,9 +50,16 @@ export type CalculoPreparado = {
   total: Decimal;
   periodosValidos: number;
   advertencias: string[];
-  historicos: { x: number; etiqueta: string | null; unidades: number; x2: Decimal; xy: Decimal }[];
+  historicos: {
+    x: number;
+    xCentrada: number;
+    etiqueta: string | null;
+    unidades: number;
+    x2: Decimal;
+    xy: Decimal;
+  }[];
   lineas: { orden: number; nombre: string; participacion: Decimal; precio: Decimal }[];
-  periodos: { x: number; valorExacto: Decimal; unidades: Decimal; valida: boolean }[];
+  periodos: { x: number; xCentrada: number; valorExacto: Decimal; unidades: Decimal; valida: boolean }[];
 };
 
 const aGuardar = (valor: Decimal) => valor.toDecimalPlaces(DECIMALES_GUARDADOS, Decimal.ROUND_HALF_UP);
@@ -52,6 +70,7 @@ const aGuardar = (valor: Decimal) => valor.toDecimalPlaces(DECIMALES_GUARDADOS, 
  */
 export function huellaEntrada(entrada: EntradaCalculo): string {
   const normalizada = {
+    metodo: METODO_ACTUAL,
     tipoPeriodo: entrada.tipoPeriodo,
     horizonte: entrada.horizonte,
     unidadMedida: entrada.unidadMedida,
@@ -81,18 +100,22 @@ export function prepararCalculo(
   ];
   if (motivos.length > 0) return { listo: false, motivos };
 
+  const n = unidades.length;
+  const paso = pasoX(n);
   const { sumatorias, a, b } = calcularCoeficientes(unidades);
-  const proyeccion = proyectar(a, b, unidades.length, entrada.horizonte);
+  const proyeccion = proyectar(a, b, n, entrada.horizonte);
 
   return {
     listo: true,
     calculo: {
       huella: huellaEntrada(entrada),
+      metodo: METODO_ACTUAL,
+      paso,
       tipoPeriodo: entrada.tipoPeriodo,
       horizonte: entrada.horizonte,
       unidadMedida: entrada.unidadMedida,
       moneda: entrada.moneda,
-      n: unidades.length,
+      n,
       sumX: sumatorias.sumX,
       sumY: sumatorias.sumY,
       sumX2: sumatorias.sumX2,
@@ -100,13 +123,21 @@ export function prepararCalculo(
       a: aGuardar(a),
       b: aGuardar(b),
       ecuacion: ecuacionTexto(a, b),
-      interpretacion: interpretacion(a, b, entrada.unidadMedida),
+      interpretacion: interpretacion(a, b, entrada.unidadMedida, paso),
       total: proyeccion.total,
       periodosValidos: proyeccion.periodos.filter((p) => p.valida).length,
       advertencias: proyeccion.advertencias,
       historicos: entrada.historicos.map((h) => {
-        const x = new Decimal(h.x);
-        return { x: h.x, etiqueta: h.etiqueta, unidades: h.unidades, x2: x.times(x), xy: x.times(h.unidades) };
+        const xCentrada = valorX(h.x, n);
+        const x = new Decimal(xCentrada);
+        return {
+          x: h.x,
+          xCentrada,
+          etiqueta: h.etiqueta,
+          unidades: h.unidades,
+          x2: x.times(x),
+          xy: x.times(h.unidades),
+        };
       }),
       lineas: entrada.lineas.map((l) => ({
         orden: l.orden,
@@ -116,6 +147,7 @@ export function prepararCalculo(
       })),
       periodos: proyeccion.periodos.map((p) => ({
         x: p.x,
+        xCentrada: p.xCentrada,
         valorExacto: aGuardar(p.valorExacto),
         unidades: p.unidades,
         valida: p.valida,

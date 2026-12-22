@@ -1,6 +1,6 @@
 import type Decimal from "decimal.js";
 
-/** Sumatorias del método de mínimos cuadrados, con X = 1..n. */
+/** Sumatorias del método de mínimos cuadrados, con X centrada (ΣX = 0). */
 export type Sumatorias = {
   n: Decimal;
   sumX: Decimal;
@@ -20,6 +20,8 @@ export type Coeficientes = {
 export type PeriodoProyectado = {
   /** Número de período (n+1 … n+h). */
   x: number;
+  /** Valor de X en la ecuación (método de pares e impares). */
+  xCentrada: number;
   /** a + b·X sin redondear. */
   valorExacto: Decimal;
   /** valorExacto redondeado HALF_UP a entero. */

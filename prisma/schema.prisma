@@ -101,10 +101,14 @@ model Calculo {
   numero          Int
   /// true solo en el cálculo que corresponde a los datos actuales.
   vigente         Boolean            @default(true)
-  /// Qué lo generó: INICIAL | HISTORICOS | LINEAS | ESCENARIO | EMPRESA | DUPLICADO | CONSULTA
+  /// Qué lo generó: INICIAL | HISTORICOS | LINEAS | ESCENARIO | EMPRESA | DUPLICADO | CONSULTA | METODO
   origen          String
   /// SHA-256 de los datos de entrada: evita guardar dos veces el mismo cálculo.
   huella          String
+  /// X_CENTRADA (pares e impares, ΣX = 0) | X_CONSECUTIVA (X = 1..n, cálculos antiguos)
+  metodo          String
+  /// Distancia entre valores de X: 1 (n impar) o 2 (n par).
+  paso            Int
 
   // Copia de los datos del escenario y la empresa en el momento del cálculo.
   tipoPeriodo     String
@@ -112,7 +116,7 @@ model Calculo {
   unidadMedida    String
   moneda          String
 
-  // Sumatorias con X = 1..n.
+  // Sumatorias con la X del método (centrada: ΣX = 0).
   n               Int
   sumX            Decimal            @db.Decimal(38, 0)
   sumY            Decimal            @db.Decimal(38, 0)
@@ -146,7 +150,10 @@ model CalculoHistorico {
   id        String  @id @default(cuid())
   calculoId String
   calculo   Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
+  /// Número de período (1..n).
   x         Int
+  /// Valor de X en la ecuación (p. ej. −2 … 2).
+  xCentrada Int
   etiqueta  String?
   unidades  Int
   x2        Decimal @db.Decimal(38, 0)
@@ -175,7 +182,10 @@ model CalculoPeriodo {
   id          String  @id @default(cuid())
   calculoId   String
   calculo     Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
+  /// Número de período (n+1 … n+h).
   x           Int
+  /// Valor de X en la ecuación (p. ej. 3, 4, 5 o 7, 9, 11).
+  xCentrada   Int
   valorExacto Decimal @db.Decimal(65, 30)
   unidades    Decimal @db.Decimal(38, 0)
   /// false si la proyección es negativa: no entra al total.

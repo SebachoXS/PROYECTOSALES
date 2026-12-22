@@ -62,6 +62,7 @@ Sprints siguientes: **jose + bcryptjs** (API con JWT, Sprint 2), **Render** (des
 | TI-00 | `feature/TI-00-sprint-review` | Francisco |
 | UI-01 (mejora de interfaz) | `feature/UI-01-interfaz-moderna` | Justin |
 | DB-01 (migración a PostgreSQL) | `feature/DB-01-postgres` | Francisco |
+| CAL-01 (método de pares e impares) | `feature/CAL-01-pares-impares` | Justin |
 
 ---
 

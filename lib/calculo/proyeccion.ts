@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { formatearEntero } from "@/lib/formato";
+import { valorX } from "./minimosCuadrados";
 import { redondearHalfUp } from "./redondeo";
 import type { PeriodoProyectado, Proyeccion } from "./tipos";
 
@@ -9,7 +10,8 @@ export const HORIZONTE_MAXIMO = 12;
 export const HORIZONTE_CONFIABLE = 6;
 
 /**
- * Proyecta las unidades de los períodos X = n+1 … n+h con Y = a + bX,
+ * Proyecta las unidades de los períodos n+1 … n+h con Y = a + bX, donde X
+ * sigue la numeración centrada (n = 5: X = 3, 4, 5…; n = 6: X = 7, 9, 11…),
  * redondeadas HALF_UP a entero.
  * - Una proyección negativa se marca no válida, no entra al total y genera
  *   una advertencia (no se reemplaza por 0).
@@ -44,7 +46,8 @@ export function proyectar(
   }
 
   for (let x = n + 1; x <= n + h; x++) {
-    const valorExacto = coefA.plus(coefB.times(x));
+    const xCentrada = valorX(x, n);
+    const valorExacto = coefA.plus(coefB.times(xCentrada));
     const unidades = redondearHalfUp(valorExacto);
     const valida = !unidades.isNegative() || unidades.isZero();
 
@@ -55,7 +58,7 @@ export function proyectar(
         `El período ${x} da una proyección negativa (${formatearEntero(unidades)}): se marca como no válida y no entra al total.`,
       );
     }
-    periodos.push({ x, valorExacto, unidades, valida });
+    periodos.push({ x, xCentrada, valorExacto, unidades, valida });
   }
 
   return { periodos, total, advertencias };

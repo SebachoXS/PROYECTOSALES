@@ -2,7 +2,9 @@
 
 **Objetivo del Sprint 1:** el analista configura una empresa con sus datos y obtiene la ecuación de mínimos cuadrados y la proyección de unidades, con resultados iguales a los casos 1 y 2.
 
-**Resultado:** objetivo cumplido en las ramas de las historias. Con el seed, la pantalla de resultados muestra `Y = 760 + 80X` → 1 240 / 1 320 / 1 400 (total 3 960) para el caso 1, y `Y = 195,4667 + 14,3429X` → 296 / 310 / 325 / 339 (total 1 270) para el caso 2.
+**Resultado:** objetivo cumplido en las ramas de las historias. Con el seed, la pantalla de resultados muestra `Y = 1 000 + 80X` → 1 240 / 1 320 / 1 400 (total 3 960) para el caso 1, y `Y = 245,6667 + 7,1714X` → 296 / 310 / 325 / 339 (total 1 270) para el caso 2.
+
+**Cambio pedido por el Product Owner:** el cálculo usa el método de **pares e impares** (X centrada, ΣX = 0; b = ΣXY / ΣX², a = ΣY / n) en lugar de X = 1..n. Las proyecciones y los totales no cambian; cambian a, ΣX, ΣX², ΣXY y la ecuación mostrada (ver supuesto 11).
 
 | Integrante | Rol |
 |---|---|
@@ -30,9 +32,9 @@ Estado al cierre: **Cumplido** = implementado, con pruebas y comprobado en panta
 | PA-06.1 Líneas con participación y precio | `/escenarios/[id]/lineas`: orden, línea, participación %, precio USD y fila de total | Cumplido |
 | PA-06.2 Participación debe sumar 100 % | Total en rojo y mensaje "La participación suma 99,99 %; debe sumar 100 %"; el cálculo queda bloqueado. `tests/validaciones/lineas.test.ts` | Cumplido |
 | PA-06.3 Precio válido | Precio 0, −1 y 10,555 rechazados con mensaje junto a la celda | Cumplido |
-| PA-07.1 Tabla de cálculo y sumatorias | Resultados: X, Y, X², XY con totales; n, ΣX, ΣY, ΣX², ΣXY (caso 1: 5; 15; 5 000; 55; 15 800) | Cumplido |
-| PA-07.2 Coeficientes a y b | b = 80, a = 760 (caso 1); 14,3429 y 195,4667 (caso 2). `tests/calculo/minimosCuadrados.test.ts` | Cumplido |
-| PA-07.3 Ecuación e interpretación | "Y = 760 + 80X" y "Cada período se venden en promedio 80 pares más"; casos "menos" y "constantes" probados | Cumplido |
+| PA-07.1 Tabla de cálculo y sumatorias | Resultados: Período, X centrada, Y, X², XY con totales; caso 1 (n = 5, impar): X = −2 … 2; n, ΣX, ΣY, ΣX², ΣXY = 5; 0; 5 000; 10; 800. Caso 2 (n = 6, par): X = −5, −3, −1, 1, 3, 5; ΣX² = 70; ΣXY = 502 | Cumplido |
+| PA-07.2 Coeficientes a y b | b = ΣXY/ΣX² = 80 y a = ΣY/n = 1 000 (caso 1); b = 7,1714 y a = 245,6667 (caso 2). `tests/calculo/minimosCuadrados.test.ts` | Cumplido |
+| PA-07.3 Ecuación e interpretación | "Y = 1 000 + 80X" y "Cada período se venden en promedio 80 pares más"; con n par la interpretación da el cambio por período (2b = 14,3429); casos "menos" y "constantes" probados | Cumplido |
 | PA-07.4 Bloqueo del cálculo (CP-11 y CP-12) | Escenario con 4 períodos y 99,99 % muestra **los dos** motivos con enlaces para corregir | Cumplido |
 | PA-08.1 Proyección de h períodos | Caso 1: 1 240 / 1 320 / 1 400 (total 3 960); caso 2: 296 / 310 / 325 / 339 (total 1 270). `tests/calculo/proyeccion.test.ts` | Cumplido |
 | PA-08.2 Redondeo HALF_UP y negativos | 2,5 → 3; 1 239,5 → 1 240; −2,5 → −3. Caso negativo: 0 / −20 / −40, total 0, −20 y −40 "No válida: negativa" | Cumplido |
@@ -103,12 +105,14 @@ Ejecutado en una copia limpia del repositorio tras `npm install`, `npx prisma mi
 2. **Ramas encadenadas:** para no esperar cada merge, HU-03 salió de HU-02; HU-04 y HU-06 de HU-03; HU-07 integró HU-04 y HU-06; y HU-08 integró HU-07. Por eso los PR se integran en el orden de la sección 3.
 3. El commit de TI-01.3 se llama `feat: initialize project with Next.js, Prisma, and Vitest` y no sigue el formato `TI-XX.X`. No se reescribió porque ya está en `main`.
 4. El signo de b en la interpretación se decide con b redondeado a 4 decimales (lo que se muestra), para no decir "más" o "menos" cuando en pantalla aparece 0.
-5. Ecuación con b negativo: `Y = 120 − 20X` (signo menos tipográfico).
+5. Ecuación con b negativo: `Y = 60 − 20X` (signo menos tipográfico).
 6. Los nombres de escenario y de línea se comparan sin mayúsculas y sin espacios sobrantes, igual que los de empresa.
 7. La columna "Orden" de las líneas es la posición en la tabla (como X en los históricos).
 8. Las líneas se pueden guardar con una suma distinta de 100 % (borrador); los históricos se pueden guardar con menos de 5 períodos. En ambos casos se avisa y el cálculo queda bloqueado.
 9. Al eliminar una línea padre se eliminan sus subcategorías (`onDelete: Cascade`, Sprint 2).
 10. `formatearUSD` escribe la moneda después del importe: "152 262,00 USD".
+11. **Método de pares e impares** (indicado por el Product Owner). Con **n impar**, el período del medio es X = 0 y X va de 1 en 1 (−2, −1, 0, 1, 2), como lo explicó el Product Owner. Con **n par**, el Product Owner no explicó cómo hacerlo; se usa la forma habitual de los libros de presupuestos, X de 2 en 2 (−5, −3, −1, 1, 3, 5), y **queda pendiente de confirmar**. En ese caso b es el cambio por cada 2 unidades de X, así que la interpretación muestra el cambio por período (2b). Los períodos proyectados siguen la misma numeración (n = 5: X = 3, 4, 5; n = 6: X = 7, 9, 11, 13).
+12. Los cálculos guardados antes de este cambio quedan en el historial con el método `X_CONSECUTIVA`; al abrir Resultados se recalculan con el método nuevo (origen "Cambio al método de pares e impares").
 
 ---
 
@@ -124,7 +128,7 @@ Preparación: `npm run db:seed` y `npm run dev`; abrir http://localhost:3000.
 | 3:00–4:00 | Justin | Escenarios (Calzados Andinos → "Base"): tipo de período, horizonte, duplicar → "Base (copia)" |
 | 4:00–5:00 | Justin | Ventas históricas: tabla editable, error con −5, renumeración al eliminar, aviso de mínimo 5 |
 | 5:00–6:00 | Francisco | Líneas: 45/35/20 = 100 %; cambiar a 19,99 → total en rojo y cálculo bloqueado |
-| 6:00–7:30 | Sebastián | Calcular el caso 1 (Y = 760 + 80X; 1 240 / 1 320 / 1 400; total 3 960) y el caso 2 (Y = 195,4667 + 14,3429X; total 1 270); `npm test` en verde |
+| 6:00–7:30 | Sebastián | Calcular el caso 1 (n impar, X = −2 … 2: Y = 1 000 + 80X; 1 240 / 1 320 / 1 400; total 3 960) y el caso 2 (n par: Y = 245,6667 + 7,1714X; total 1 270); `npm test` en verde |
 | 7:30–8:00 | Sebastián | Cierre: qué queda para el Sprint 2 (API con JWT, subcategorías, distribución por línea) |
 
 ---

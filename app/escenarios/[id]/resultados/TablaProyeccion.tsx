@@ -44,7 +44,7 @@ export default function TablaProyeccion({ proyeccion, unidad }: Props) {
             {periodos.map((periodo) => (
               <tr key={periodo.x} className={periodo.valida ? undefined : estilos.noValida}>
                 <td>
-                  <span className="insignia">X = {periodo.x}</span> Período {periodo.x}
+                  <span className="insignia">X = {formatearEntero(periodo.xCentrada)}</span> Período {periodo.x}
                 </td>
                 <td className="numero">{formatearDecimal(periodo.valorExacto, 2)}</td>
                 <td className="numero fuerte">

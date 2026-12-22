@@ -66,6 +66,8 @@ erDiagram
         boolean vigente
         string origen
         string huella
+        string metodo
+        int paso
         string tipoPeriodo
         int horizonte
         string unidadMedida
@@ -88,6 +90,7 @@ erDiagram
         string id PK
         string calculoId FK
         int x
+        int xCentrada
         string etiqueta
         int unidades
         decimal x2
@@ -105,6 +108,7 @@ erDiagram
         string id PK
         string calculoId FK
         int x
+        int xCentrada
         decimal valorExacto "65,30"
         decimal unidades
         boolean valida
@@ -159,6 +163,7 @@ La pantalla de Resultados muestra el cálculo **guardado**; ya no calcula en mem
 | `EMPRESA` | Al cambiar la unidad de medida de la empresa |
 | `DUPLICADO` | Al duplicar un escenario |
 | `CONSULTA` | Al abrir Resultados de un escenario que tenía datos pero aún no tenía cálculo guardado |
+| `METODO` | Al abrir Resultados de un escenario cuyo cálculo vigente se hizo con el método anterior |
 
 ## Entidades
 
@@ -219,9 +224,11 @@ En la columna "Restricción", **BD** indica lo que garantiza la base de datos (i
 | `numero` | Int | BD: ≥ 1, único junto con `escenarioId` | Número correlativo (#1, #2…) |
 | `vigente` | Boolean | App: uno solo por escenario (con bloqueo de fila) | Si corresponde a los datos actuales |
 | `origen` | String | BD: valores de la tabla anterior | Qué lo generó |
-| `huella` | String | | SHA-256 de los datos de entrada |
+| `huella` | String | | SHA-256 de los datos de entrada y del método |
+| `metodo` | String | BD: `X_CENTRADA` o `X_CONSECUTIVA` | `X_CENTRADA`: pares e impares (ΣX = 0), el actual. `X_CONSECUTIVA`: X = 1..n, solo en cálculos antiguos |
+| `paso` | Int | BD: 1 o 2; con `X_CENTRADA`, 1 si n es impar y 2 si es par | Distancia entre valores de X |
 | `tipoPeriodo`, `horizonte`, `unidadMedida`, `moneda` | | BD: mismas reglas que en escenario y empresa | Copia de los datos del escenario y la empresa |
-| `n`, `sumX`, `sumY`, `sumX2`, `sumXY` | Int / Decimal(38,0) | BD: n ≥ 2 | Sumatorias de mínimos cuadrados |
+| `n`, `sumX`, `sumY`, `sumX2`, `sumXY` | Int / Decimal(38,0) | BD: n ≥ 2 | Sumatorias de mínimos cuadrados (con X centrada, ΣX = 0) |
 | `a`, `b` | Decimal(65,30) | | Coeficientes con 30 decimales (en pantalla se muestran 4) |
 | `ecuacion`, `interpretacion` | String | | Textos tal como se mostraron |
 | `total` | Decimal(38,0) | BD: ≥ 0 | Total proyectado (solo períodos válidos) |
@@ -233,9 +240,9 @@ En la columna "Restricción", **BD** indica lo que garantiza la base de datos (i
 
 Copias inmutables vinculadas a un cálculo (borrado en cascada con él):
 
-- **`calculo_historico`:** cada fila de la tabla de cálculo: `x`, `etiqueta`, `unidades`, `x2` y `xy`.
+- **`calculo_historico`:** cada fila de la tabla de cálculo: `x` (número de período), `xCentrada` (X de la ecuación, p. ej. −2 … 2), `etiqueta`, `unidades`, `x2` y `xy`.
 - **`calculo_linea`:** las líneas de producto tal como estaban: `orden`, `nombre`, `participacion` y `precio`.
-- **`calculo_periodo`:** cada período proyectado: `x`, `valorExacto` (a + bX con 30 decimales), `unidades` (redondeo HALF_UP) y `valida`. La BD exige que `valida` sea igual a `unidades ≥ 0`.
+- **`calculo_periodo`:** cada período proyectado: `x` (número de período), `xCentrada` (p. ej. 3, 4, 5 con n = 5), `valorExacto` (a + bX con 30 decimales), `unidades` (redondeo HALF_UP) y `valida`. La BD exige que `valida` sea igual a `unidades ≥ 0`.
 
 ### Bitacora (`bitacora`)
 

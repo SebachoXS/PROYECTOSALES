@@ -129,7 +129,7 @@ export default function GraficoTendencia({ historicos, proyectados, a, b, unidad
               </text>
             ))}
           <text x={ANCHO - M.der} y={ALTO - 4} className={estilos.tituloEje}>
-            Período (X)
+            Período
           </text>
 
           {/* Zona de proyección */}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
-import { DECIMALES_COEFICIENTES } from "@/lib/calculo/minimosCuadrados";
+import { DECIMALES_COEFICIENTES, rectaPorPeriodo } from "@/lib/calculo/minimosCuadrados";
 import { NOMBRES_ORIGEN, type OrigenCalculo } from "@/lib/datos/calculos";
 import {
   calculoVigente,
@@ -161,6 +161,12 @@ export default async function ResultadosPage({
     sumX2: calculo.sumX2.toString(),
     sumXY: calculo.sumXY.toString(),
   };
+  // Cálculos antiguos (X = 1..n) se siguen mostrando como se guardaron.
+  const centrada = calculo.metodo === "X_CENTRADA";
+  const par = calculo.n % 2 === 0;
+  const recta = centrada ? rectaPorPeriodo(a, b, calculo.n) : { a, b };
+  const xs = calculo.historicos.map((h) => h.xCentrada);
+  const rangoX = `${formatearEntero(xs[0])} … ${formatearEntero(xs[xs.length - 1])}`;
 
   return (
     <>
@@ -188,12 +194,18 @@ export default async function ResultadosPage({
         <div className="indicador">
           <div className="indicador-titulo">Pendiente (b)</div>
           <div className="indicador-valor">{coeficiente(b)}</div>
-          <div className="indicador-detalle">{unidad} por período</div>
+          <div className="indicador-detalle">
+            {centrada && par
+              ? `${unidad} por cada 2 en X (${coeficiente(calculo.b.times(2).toString())} por período)`
+              : `${unidad} por período`}
+          </div>
         </div>
         <div className="indicador">
           <div className="indicador-titulo">Intersección (a)</div>
           <div className="indicador-valor">{coeficiente(a)}</div>
-          <div className="indicador-detalle">{unidad} en X = 0</div>
+          <div className="indicador-detalle">
+            {centrada ? `${unidad}: promedio de ventas (ΣY / n)` : `${unidad} en X = 0`}
+          </div>
         </div>
         <div className="indicador">
           <div className="indicador-titulo">Períodos históricos</div>
@@ -228,8 +240,8 @@ export default async function ResultadosPage({
             unidades: p.unidades.toNumber(),
             valida: p.valida,
           }))}
-          a={Number(a)}
-          b={Number(b)}
+          a={Number(recta.a.toString())}
+          b={Number(recta.b.toString())}
           unidad={unidad}
         />
       </section>
@@ -243,15 +255,22 @@ export default async function ResultadosPage({
           <div className="tarjeta-cabecera">
             <div>
               <h2>Tabla de cálculo</h2>
-              <p>X = 1..n consecutiva; Y = unidades vendidas.</p>
+              <p>
+                {centrada
+                  ? par
+                    ? `n = ${calculo.n} es par: X va de 2 en 2 (${rangoX}) y ΣX = 0.`
+                    : `n = ${calculo.n} es impar: el período del medio es X = 0 y X va de 1 en 1 (${rangoX}).`
+                  : "Cálculo antiguo: X = 1..n consecutiva."}{" "}
+                Y = unidades vendidas.
+              </p>
             </div>
           </div>
           <div className="tabla-contenedor">
             <table className="tabla">
               <thead>
                 <tr>
-                  <th className="numero">X</th>
                   <th>Período</th>
+                  <th className="numero">X</th>
                   <th className="numero">Y ({unidad})</th>
                   <th className="numero">X²</th>
                   <th className="numero">XY</th>
@@ -260,8 +279,8 @@ export default async function ResultadosPage({
               <tbody>
                 {calculo.historicos.map((fila) => (
                   <tr key={fila.id}>
-                    <td className="numero">{fila.x}</td>
                     <td>{fila.etiqueta || `Período ${fila.x}`}</td>
+                    <td className="numero fuerte">{formatearEntero(fila.xCentrada)}</td>
                     <td className="numero">{formatearEntero(fila.unidades)}</td>
                     <td className="numero">{formatearEntero(fila.x2.toString())}</td>
                     <td className="numero">{formatearEntero(fila.xy.toString())}</td>
@@ -270,8 +289,8 @@ export default async function ResultadosPage({
               </tbody>
               <tfoot>
                 <tr>
-                  <th className="numero">{formatearEntero(sumatorias.sumX)}</th>
                   <th>Totales (Σ)</th>
+                  <th className="numero">{formatearEntero(sumatorias.sumX)}</th>
                   <th className="numero">{formatearEntero(sumatorias.sumY)}</th>
                   <th className="numero">{formatearEntero(sumatorias.sumX2)}</th>
                   <th className="numero">{formatearEntero(sumatorias.sumXY)}</th>
@@ -299,10 +318,28 @@ export default async function ResultadosPage({
             <dt>a</dt>
             <dd>{coeficiente(a)}</dd>
           </dl>
-          <div className={estilos.formulas}>
-            <p>b = (n·ΣXY − ΣX·ΣY) / (n·ΣX² − (ΣX)²)</p>
-            <p>a = (ΣY − b·ΣX) / n</p>
-          </div>
+          {centrada ? (
+            <div className={estilos.formulas}>
+              <p>Como ΣX = 0:</p>
+              <p>
+                b = ΣXY / ΣX² = {formatearEntero(sumatorias.sumXY)} / {formatearEntero(sumatorias.sumX2)} ={" "}
+                {coeficiente(b)}
+              </p>
+              <p>
+                a = ΣY / n = {formatearEntero(sumatorias.sumY)} / {sumatorias.n} = {coeficiente(a)}
+              </p>
+              {par && (
+                <p className={estilos.supuesto}>
+                  Supuesto: con n par se usa X de 2 en 2 (pendiente de confirmar con el Product Owner).
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className={estilos.formulas}>
+              <p>b = (n·ΣXY − ΣX·ΣY) / (n·ΣX² − (ΣX)²)</p>
+              <p>a = (ΣY − b·ΣX) / n</p>
+            </div>
+          )}
         </section>
       </div>
     </>
