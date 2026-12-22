@@ -210,3 +210,8 @@ main a {
   gap: 1.5rem;
   font-weight: 700;
 }
+
+a.boton {
+  display: inline-block;
+  text-decoration: none;
+}

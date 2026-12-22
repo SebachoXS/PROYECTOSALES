@@ -53,7 +53,9 @@ export default async function FichaEscenarioPage({
       <nav className="tarjeta enlaces-escenario" aria-label="Datos del escenario">
         <Link href={`/escenarios/${escenario.id}/historicos`}>Ventas históricas</Link>
         <Link href={`/escenarios/${escenario.id}/lineas`}>Líneas de producto</Link>
-        <Link href={`/escenarios/${escenario.id}/resultados`}>Resultados</Link>
+        <Link href={`/escenarios/${escenario.id}/resultados`} className="boton">
+          Calcular
+        </Link>
       </nav>
 
       <section className="tarjeta" id="editar">

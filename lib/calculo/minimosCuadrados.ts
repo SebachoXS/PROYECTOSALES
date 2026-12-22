@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { formatearDecimal } from "@/lib/formato";
 import type { Coeficientes, Sumatorias } from "./tipos";
 
 // Precisión amplia para que a y b no pierdan dígitos; redondeo aritmético (Excel).
@@ -54,16 +55,9 @@ export function calcularCoeficientes(unidades: number[]): Coeficientes {
   return { sumatorias, a, b };
 }
 
-/**
- * Texto de un número con coma decimal, espacio fino (U+202F) como separador de
- * miles y sin ceros decimales sobrantes. Uso interno del motor.
- */
+/** Coma decimal, separador de miles U+202F y sin ceros decimales sobrantes. */
 function textoNumero(valor: Decimal, decimales: number): string {
-  const redondeado = valor.toDecimalPlaces(decimales, Decimal.ROUND_HALF_UP);
-  const [entero, fraccion] = redondeado.abs().toFixed().split(".");
-  const conMiles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202F");
-  const signo = redondeado.isNegative() && !redondeado.isZero() ? "−" : "";
-  return signo + conMiles + (fraccion ? `,${fraccion}` : "");
+  return formatearDecimal(valor, decimales, { sinCerosSobrantes: true });
 }
 
 /** Ecuación de la recta, p. ej. "Y = 760 + 80X" o "Y = 120 − 20X". */
