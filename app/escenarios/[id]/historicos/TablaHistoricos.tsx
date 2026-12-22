@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { MINIMO_PERIODOS, validarFilas } from "@/lib/validaciones/historicos";
 import { guardarHistoricos, type ResultadoHistoricos } from "./actions";
 import estilos from "./historicos.module.css";
 
@@ -11,8 +12,6 @@ type Props = {
   unidadMedida: string;
   filasIniciales: { etiqueta: string; unidades: string }[];
 };
-
-const MINIMO_PERIODOS = 5;
 
 export default function TablaHistoricos({ escenarioId, unidadMedida, filasIniciales }: Props) {
   const siguienteClave = useRef(filasIniciales.length);
@@ -45,12 +44,19 @@ export default function TablaHistoricos({ escenarioId, unidadMedida, filasInicia
   }
 
   function guardar() {
+    const entrada = filas.map(({ etiqueta, unidades }) => ({ etiqueta, unidades }));
+    // Se valida primero en el navegador (mismas reglas que el servidor).
+    const validacion = validarFilas(entrada);
+    if (!validacion.ok) {
+      setResultado({
+        ok: false,
+        erroresFilas: validacion.errores,
+        error: "Corrija las celdas marcadas; no se guardó nada.",
+      });
+      return;
+    }
     iniciarGuardado(async () => {
-      const respuesta = await guardarHistoricos(
-        escenarioId,
-        filas.map(({ etiqueta, unidades }) => ({ etiqueta, unidades })),
-      );
-      setResultado(respuesta);
+      setResultado(await guardarHistoricos(escenarioId, entrada));
     });
   }
 
@@ -64,6 +70,12 @@ export default function TablaHistoricos({ escenarioId, unidadMedida, filasInicia
 
       {resultado?.error && <p className="error-general">{resultado.error}</p>}
       {resultado?.ok && resultado.mensaje && <p className="exito">{resultado.mensaje}</p>}
+      {n < MINIMO_PERIODOS && (
+        <p className={estilos.aviso}>
+          Se necesitan al menos {MINIMO_PERIODOS} períodos históricos; hay {n}. Puede guardar, pero
+          no podrá calcular.
+        </p>
+      )}
 
       <table className={`tabla ${estilos.tabla}`}>
         <thead>
