@@ -328,11 +328,6 @@ export default async function ResultadosPage({
               <p>
                 a = ΣY / n = {formatearEntero(sumatorias.sumY)} / {sumatorias.n} = {coeficiente(a)}
               </p>
-              {par && (
-                <p className={estilos.supuesto}>
-                  Supuesto: con n par se usa X de 2 en 2 (pendiente de confirmar con el Product Owner).
-                </p>
-              )}
             </div>
           ) : (
             <div className={estilos.formulas}>
