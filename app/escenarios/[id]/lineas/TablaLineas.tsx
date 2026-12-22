@@ -2,6 +2,7 @@
 
 import Decimal from "decimal.js";
 import { useRef, useState, useTransition } from "react";
+import { validarLineas, validarParticipacion } from "@/lib/validaciones/lineas";
 import { guardarLineas, type ResultadoLineas } from "./actions";
 import estilos from "./lineas.module.css";
 
@@ -47,17 +48,35 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
 
   function guardar() {
     const entrada = filas.map(({ nombre, participacion, precio }) => ({ nombre, participacion, precio }));
+    // Se valida primero en el navegador (mismas reglas que el servidor).
+    const validacion = validarLineas(entrada);
+    if (!validacion.ok) {
+      setResultado({
+        ok: false,
+        erroresFilas: validacion.errores,
+        error: "Corrija las celdas marcadas; no se guardó nada.",
+      });
+      return;
+    }
     iniciarGuardado(async () => {
       setResultado(await guardarLineas(escenarioId, entrada));
     });
   }
 
   const total = sumarParticipacion(filas);
+  const sumaCorrecta = total.equals(100);
+  // CP-11 en vivo: sin líneas o suma distinta de 100 (se puede guardar como borrador).
+  const motivosBloqueo = validarParticipacion(filas.length === 0 ? [] : [{ participacion: total }]);
 
   return (
     <div>
       {resultado?.error && <p className="error-general">{resultado.error}</p>}
       {resultado?.ok && resultado.mensaje && <p className="exito">{resultado.mensaje}</p>}
+      {motivosBloqueo.map((motivo) => (
+        <p key={motivo} className="error-general">
+          {motivo} Puede guardar como borrador, pero no podrá calcular.
+        </p>
+      ))}
 
       <table className={`tabla ${estilos.tabla}`}>
         <thead>
@@ -117,7 +136,9 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
         <tfoot>
           <tr>
             <th colSpan={2}>Total de participación</th>
-            <th className="numero">{total.toFixed().replace(".", ",")} %</th>
+            <th className={sumaCorrecta ? "numero" : `numero ${estilos.totalIncorrecto}`}>
+              {total.toFixed().replace(".", ",")} %
+            </th>
             <th colSpan={2}></th>
           </tr>
         </tfoot>

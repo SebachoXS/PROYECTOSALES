@@ -18,6 +18,10 @@
   background: #f0f4f8;
 }
 
+.tabla tfoot th.totalIncorrecto {
+  color: #c62828;
+}
+
 .botonera {
   display: flex;
   gap: 1rem;
