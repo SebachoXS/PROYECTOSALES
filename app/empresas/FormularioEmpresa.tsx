@@ -1,7 +1,18 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { UNIDADES_MEDIDA } from "@/lib/constantes";
 import type { EstadoFormularioEmpresa } from "./actions";
+
+/** Valor de la opción "Otra…" de la lista de unidades. */
+const OTRA = "__otra__";
+
+/** Opción de la lista que corresponde a una unidad guardada. */
+function opcionDe(unidad: string): string {
+  if (unidad.trim() === "") return "";
+  const enLista = UNIDADES_MEDIDA.find((u) => u === unidad.trim().toLowerCase());
+  return enLista ?? OTRA;
+}
 
 type Props = {
   accion: (
@@ -20,6 +31,9 @@ export default function FormularioEmpresa({ accion, valoresIniciales, textoBoton
   const [estado, ejecutar, enviando] = useActionState(accion, estadoInicial);
   const valores = estado.valores ?? valoresIniciales ?? { nombre: "", unidadMedida: "" };
   const { errores } = estado;
+  const [opcionUnidad, setOpcionUnidad] = useState(() => opcionDe(valores.unidadMedida));
+  const esOtra = opcionUnidad === OTRA;
+  const describeUnidad = errores.unidadMedida ? "error-unidad" : undefined;
 
   useEffect(() => {
     if (estado.ok) alGuardar?.();
@@ -49,15 +63,42 @@ export default function FormularioEmpresa({ accion, valoresIniciales, textoBoton
 
       <div className="campo">
         <label htmlFor="unidadMedida">Unidad de medida</label>
-        <input
+        {/* Se envía la opción elegida; con "Otra…" se envía lo escrito. */}
+        <select
           id="unidadMedida"
-          name="unidadMedida"
-          placeholder="p. ej. pares"
-          defaultValue={valores.unidadMedida}
-          maxLength={30}
-          aria-invalid={Boolean(errores.unidadMedida)}
-          aria-describedby={errores.unidadMedida ? "error-unidad" : undefined}
-        />
+          name={esOtra ? undefined : "unidadMedida"}
+          value={opcionUnidad}
+          onChange={(e) => setOpcionUnidad(e.target.value)}
+          aria-invalid={Boolean(errores.unidadMedida) && !esOtra}
+          aria-describedby={esOtra ? undefined : describeUnidad}
+        >
+          <option value="" disabled>
+            Seleccione una unidad…
+          </option>
+          {UNIDADES_MEDIDA.map((unidad) => (
+            <option key={unidad} value={unidad}>
+              {unidad}
+            </option>
+          ))}
+          <option value={OTRA}>Otra…</option>
+        </select>
+        {esOtra && (
+          <>
+            <label htmlFor="unidadMedidaOtra" className="sr-solo">
+              Escriba la unidad de medida
+            </label>
+            <input
+              id="unidadMedidaOtra"
+              name="unidadMedida"
+              placeholder="Escriba la unidad, p. ej. botellas"
+              defaultValue={opcionDe(valores.unidadMedida) === OTRA ? valores.unidadMedida : ""}
+              maxLength={30}
+              autoFocus
+              aria-invalid={Boolean(errores.unidadMedida)}
+              aria-describedby={describeUnidad}
+            />
+          </>
+        )}
         {errores.unidadMedida && (
           <span id="error-unidad" className="error">
             {errores.unidadMedida}
