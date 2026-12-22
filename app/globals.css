@@ -165,3 +165,48 @@ main a {
   background: #e8f5e9;
   border-radius: 4px;
 }
+
+/* Escenarios (HU-03) */
+.campo select {
+  padding: 0.5rem;
+  border: 1px solid #9fb3c8;
+  border-radius: 4px;
+  font: inherit;
+  background: white;
+}
+
+.ayuda {
+  color: #52606d;
+  font-size: 0.9rem;
+}
+
+.boton {
+  padding: 0.5rem 1.25rem;
+  color: white;
+  background: var(--primary);
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.en-linea {
+  display: inline;
+  margin-left: 1rem;
+}
+
+.enlace {
+  padding: 0;
+  color: var(--primary);
+  background: none;
+  border: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.enlaces-escenario {
+  display: flex;
+  gap: 1.5rem;
+  font-weight: 700;
+}
