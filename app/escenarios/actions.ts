@@ -3,6 +3,9 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { registrarBitacora } from "@/lib/datos/bitacora";
+import { registrarCalculo } from "@/lib/datos/calculos";
+import { copiaEscenario } from "@/lib/datos/copias";
 import { prisma } from "@/lib/prisma";
 import { normalizarNombre } from "@/lib/validaciones/empresa";
 import {
@@ -62,7 +65,18 @@ export async function crearEscenario(
     if (await nombreOcupado(empresaId, datos.nombre)) {
       return { ok: false, errores: errorDuplicado(datos.nombre), valores };
     }
-    await prisma.escenario.create({ data: { ...datos, empresaId } });
+    await prisma.$transaction(async (tx) => {
+      const creado = await tx.escenario.create({ data: { ...datos, empresaId } });
+      await registrarBitacora(tx, {
+        accion: "CREAR",
+        entidad: "ESCENARIO",
+        entidadId: creado.id,
+        empresaId,
+        escenarioId: creado.id,
+        descripcion: `Escenario «${creado.nombre}» creado.`,
+        datos: datos,
+      });
+    });
   } catch (error) {
     if (esDuplicadoPrisma(error)) return { ok: false, errores: errorDuplicado(datos.nombre), valores };
     return { ok: false, errores: { general: "No se pudo guardar el escenario." }, valores };
@@ -104,14 +118,31 @@ export async function editarEscenario(
     if (await nombreOcupado(actual.empresaId, datos.nombre, id)) {
       return { ok: false, errores: errorDuplicado(datos.nombre), valores };
     }
-    await prisma.escenario.update({ where: { id }, data: datos });
+    await prisma.$transaction(async (tx) => {
+      await tx.escenario.update({ where: { id }, data: datos });
+      await registrarBitacora(tx, {
+        accion: "EDITAR",
+        entidad: "ESCENARIO",
+        entidadId: id,
+        empresaId: actual.empresaId,
+        escenarioId: id,
+        descripcion: `Escenario «${datos.nombre}» editado.`,
+        datos: {
+          antes: { nombre: actual.nombre, tipoPeriodo: actual.tipoPeriodo, horizonte: actual.horizonte },
+          despues: datos,
+        },
+      });
+      // El horizonte cambia la proyección: se guarda el cálculo nuevo.
+      await registrarCalculo(tx, id, "ESCENARIO");
+    });
   } catch (error) {
     if (esDuplicadoPrisma(error)) return { ok: false, errores: errorDuplicado(datos.nombre), valores };
     return { ok: false, errores: { general: "No se pudo guardar el escenario." }, valores };
   }
 
-  revalidatePath(`/escenarios/${id}`);
+  revalidatePath(`/escenarios/${id}`, "layout");
   revalidatePath(`/empresas/${actual.empresaId}`);
+  revalidatePath("/empresas");
   return { ok: true, errores: {}, mensaje: "Cambios guardados." };
 }
 
@@ -165,6 +196,16 @@ export async function duplicarEscenario(id: string): Promise<void> {
         });
       }
     }
+    await registrarBitacora(tx, {
+      accion: "DUPLICAR",
+      entidad: "ESCENARIO",
+      entidadId: copia.id,
+      empresaId: original.empresaId,
+      escenarioId: copia.id,
+      descripcion: `Escenario «${copia.nombre}» creado como copia de «${original.nombre}».`,
+      datos: { originalId: original.id, original: original.nombre, copia: copia.nombre },
+    });
+    await registrarCalculo(tx, copia.id, "DUPLICADO");
     return copia;
   });
 
@@ -172,11 +213,27 @@ export async function duplicarEscenario(id: string): Promise<void> {
   redirect(`/escenarios/${nuevo.id}`);
 }
 
-/** Elimina el escenario con sus ventas históricas y líneas (en cascada). */
+/**
+ * Elimina el escenario con sus ventas, líneas y cálculos (en cascada). Antes
+ * guarda en la bitácora una copia completa de todo lo eliminado.
+ */
 export async function eliminarEscenario(id: string): Promise<void> {
   const escenario = await prisma.escenario.findUnique({ where: { id }, select: { empresaId: true } });
   if (!escenario) redirect("/empresas");
-  await prisma.escenario.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    const copia = await copiaEscenario(tx, id);
+    if (!copia) return;
+    await registrarBitacora(tx, {
+      accion: "ELIMINAR",
+      entidad: "ESCENARIO",
+      entidadId: id,
+      empresaId: copia.empresaId,
+      escenarioId: id,
+      descripcion: `Escenario «${copia.nombre}» eliminado (${copia.ventas.length} períodos, ${copia.lineas.length} líneas, ${copia.calculos.length} cálculos).`,
+      datos: copia,
+    });
+    await tx.escenario.delete({ where: { id } });
+  });
   revalidatePath(`/empresas/${escenario.empresaId}`);
   revalidatePath("/empresas");
   redirect(`/empresas/${escenario.empresaId}?eliminado=1`);

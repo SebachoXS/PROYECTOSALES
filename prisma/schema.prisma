@@ -1,6 +1,14 @@
 // Modelo de datos de ProyecSales. Diagrama y descripción: docs/modelo-datos.md
 // Base de datos: PostgreSQL (docker-compose.yml). Los valores fijos se guardan
-// como String y se validan con Zod y las constantes de lib/constantes.ts.
+// como String y se validan con Zod, con las constantes de lib/constantes.ts y
+// con restricciones CHECK de la base (ver las migraciones).
+//
+// Qué se guarda:
+// - Los datos de trabajo: empresas, escenarios, ventas históricas y líneas.
+// - Cada cálculo de mínimos cuadrados (Calculo) con una copia inmutable de los
+//   datos que usó y todos sus resultados: sumatorias, a, b, ecuación,
+//   proyección por período, total y advertencias.
+// - La bitácora (Bitacora) de cada cambio, incluida una copia de lo eliminado.
 
 generator client {
   provider = "prisma-client-js"
@@ -18,8 +26,8 @@ model Empresa {
   nombreNormalizado String      @unique
   unidadMedida      String
   moneda            String      @default("USD")
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
   escenarios        Escenario[]
 
   @@map("empresa")
@@ -34,10 +42,11 @@ model Escenario {
   tipoPeriodo String
   /// Períodos a proyectar: entero de 1 a 12.
   horizonte   Int              @default(3)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
   ventas      VentaHistorica[]
   lineas      LineaProducto[]
+  calculos    Calculo[]
 
   @@unique([empresaId, nombre])
   @@map("escenario")
@@ -50,7 +59,10 @@ model VentaHistorica {
   /// Número de período: consecutivo desde 1, lo asigna el sistema.
   x           Int
   etiqueta    String?
+  /// Unidades vendidas (entero >= 0).
   unidades    Int
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
 
   @@unique([escenarioId, x])
   @@map("venta_historica")
@@ -61,20 +73,141 @@ model LineaProducto {
   escenarioId   String
   escenario     Escenario       @relation(fields: [escenarioId], references: [id], onDelete: Cascade)
   nombre        String
-  /// Porcentaje (> 0 y <= 100). Los 2 decimales los garantiza Zod.
-  participacion Decimal
-  /// Precio en USD (> 0). Los 2 decimales los garantiza Zod.
-  precio        Decimal
+  /// Porcentaje (> 0 y <= 100) con 2 decimales.
+  participacion Decimal         @db.Decimal(5, 2)
+  /// Precio en USD (> 0) con 2 decimales.
+  precio        Decimal         @db.Decimal(12, 2)
   orden         Int
   /// Línea padre; null en el nivel principal (subcategorías: HU-23, Sprint 2).
   parentId      String?
   // Supuesto: al eliminar una línea padre se eliminan también sus subcategorías.
   padre         LineaProducto?  @relation("Subcategorias", fields: [parentId], references: [id], onDelete: Cascade)
   hijos         LineaProducto[] @relation("Subcategorias")
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
 
   @@index([escenarioId])
   @@index([parentId])
   @@map("linea_producto")
+}
+
+/// Un cálculo de mínimos cuadrados guardado. Es inmutable: si cambian los datos
+/// del escenario se crea un cálculo nuevo y el anterior deja de ser vigente.
+model Calculo {
+  id              String             @id @default(cuid())
+  escenarioId     String
+  escenario       Escenario          @relation(fields: [escenarioId], references: [id], onDelete: Cascade)
+  /// Número correlativo dentro del escenario: 1, 2, 3…
+  numero          Int
+  /// true solo en el cálculo que corresponde a los datos actuales.
+  vigente         Boolean            @default(true)
+  /// Qué lo generó: INICIAL | HISTORICOS | LINEAS | ESCENARIO | EMPRESA | DUPLICADO | CONSULTA
+  origen          String
+  /// SHA-256 de los datos de entrada: evita guardar dos veces el mismo cálculo.
+  huella          String
+
+  // Copia de los datos del escenario y la empresa en el momento del cálculo.
+  tipoPeriodo     String
+  horizonte       Int
+  unidadMedida    String
+  moneda          String
+
+  // Sumatorias con X = 1..n.
+  n               Int
+  sumX            Decimal            @db.Decimal(38, 0)
+  sumY            Decimal            @db.Decimal(38, 0)
+  sumX2           Decimal            @db.Decimal(38, 0)
+  sumXY           Decimal            @db.Decimal(38, 0)
+
+  // Recta Y = a + bX con precisión completa (30 decimales).
+  a               Decimal            @db.Decimal(65, 30)
+  b               Decimal            @db.Decimal(65, 30)
+  ecuacion        String
+  interpretacion  String
+
+  // Proyección.
+  /// Suma de las unidades redondeadas de los períodos válidos.
+  total           Decimal            @db.Decimal(38, 0)
+  periodosValidos Int
+  advertencias    String[]
+
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+  historicos      CalculoHistorico[]
+  lineas          CalculoLinea[]
+  periodos        CalculoPeriodo[]
+
+  @@unique([escenarioId, numero])
+  @@index([escenarioId, vigente])
+  @@map("calculo")
+}
+
+/// Fila de la tabla de cálculo (X, Y, X², XY) tal como se usó.
+model CalculoHistorico {
+  id        String  @id @default(cuid())
+  calculoId String
+  calculo   Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
+  x         Int
+  etiqueta  String?
+  unidades  Int
+  x2        Decimal @db.Decimal(38, 0)
+  xy        Decimal @db.Decimal(38, 0)
+
+  @@unique([calculoId, x])
+  @@map("calculo_historico")
+}
+
+/// Línea de producto tal como estaba al calcular.
+model CalculoLinea {
+  id            String  @id @default(cuid())
+  calculoId     String
+  calculo       Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
+  orden         Int
+  nombre        String
+  participacion Decimal @db.Decimal(5, 2)
+  precio        Decimal @db.Decimal(12, 2)
+
+  @@unique([calculoId, orden])
+  @@map("calculo_linea")
+}
+
+/// Período proyectado: valor de la recta, unidades redondeadas HALF_UP y validez.
+model CalculoPeriodo {
+  id          String  @id @default(cuid())
+  calculoId   String
+  calculo     Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
+  x           Int
+  valorExacto Decimal @db.Decimal(65, 30)
+  unidades    Decimal @db.Decimal(38, 0)
+  /// false si la proyección es negativa: no entra al total.
+  valida      Boolean
+
+  @@unique([calculoId, x])
+  @@map("calculo_periodo")
+}
+
+/// Registro de cada cambio. No tiene claves foráneas a propósito: se conserva
+/// aunque se elimine la empresa o el escenario, con una copia de lo eliminado.
+model Bitacora {
+  id          String   @id @default(cuid())
+  fecha       DateTime @default(now()) @db.Timestamptz(3)
+  /// CREAR | EDITAR | ELIMINAR | DUPLICAR | GUARDAR_HISTORICOS | GUARDAR_LINEAS | CALCULAR
+  accion      String
+  /// EMPRESA | ESCENARIO | CALCULO
+  entidad     String
+  entidadId   String
+  empresaId   String?
+  escenarioId String?
+  descripcion String
+  /// Datos del cambio: valores anteriores y nuevos, o la copia de lo eliminado.
+  datos       Json?
+  /// Quién lo hizo (se completa con la autenticación del Sprint 2).
+  usuarioId   String?
+
+  @@index([fecha])
+  @@index([empresaId])
+  @@index([escenarioId])
+  @@index([entidad, entidadId])
+  @@map("bitacora")
 }
 
 /// Reservado para el Sprint 2 (autenticación).
@@ -85,8 +218,8 @@ model Usuario {
   passwordHash String
   /// Valores permitidos: ADMINISTRADOR | ANALISTA | GERENTE
   rol          String
-  createdAt    DateTime @default(now())
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("usuario")
 }
-

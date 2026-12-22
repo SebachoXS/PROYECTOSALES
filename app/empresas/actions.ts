@@ -3,6 +3,9 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { registrarBitacora } from "@/lib/datos/bitacora";
+import { registrarCalculo } from "@/lib/datos/calculos";
+import { copiaEmpresa } from "@/lib/datos/copias";
 import { prisma } from "@/lib/prisma";
 import {
   normalizarNombre,
@@ -51,11 +54,42 @@ async function guardarEmpresa(
     const existente = await prisma.empresa.findUnique({ where: { nombreNormalizado } });
     if (existente && existente.id !== id) return errorDuplicado(nombre);
 
-    if (id) {
-      await prisma.empresa.update({ where: { id }, data });
-    } else {
-      await prisma.empresa.create({ data });
-    }
+    await prisma.$transaction(async (tx) => {
+      if (id) {
+        const antes = await tx.empresa.findUniqueOrThrow({
+          where: { id },
+          include: { escenarios: { select: { id: true } } },
+        });
+        await tx.empresa.update({ where: { id }, data });
+        await registrarBitacora(tx, {
+          accion: "EDITAR",
+          entidad: "EMPRESA",
+          entidadId: id,
+          empresaId: id,
+          descripcion: `Empresa «${nombre}» editada.`,
+          datos: {
+            antes: { nombre: antes.nombre, unidadMedida: antes.unidadMedida },
+            despues: { nombre, unidadMedida },
+          },
+        });
+        // La unidad aparece en la interpretación de cada cálculo: se recalcula.
+        if (antes.unidadMedida !== unidadMedida) {
+          for (const escenario of antes.escenarios) {
+            await registrarCalculo(tx, escenario.id, "EMPRESA");
+          }
+        }
+      } else {
+        const creada = await tx.empresa.create({ data });
+        await registrarBitacora(tx, {
+          accion: "CREAR",
+          entidad: "EMPRESA",
+          entidadId: creada.id,
+          empresaId: creada.id,
+          descripcion: `Empresa «${nombre}» registrada.`,
+          datos: { nombre, unidadMedida, moneda: creada.moneda },
+        });
+      }
+    });
     return null;
   } catch (error) {
     // Otra persona pudo registrar el mismo nombre después de la búsqueda.
@@ -94,15 +128,25 @@ export async function editarEmpresa(
 
 /**
  * Elimina la empresa y, en cascada (onDelete: Cascade), sus escenarios con
- * sus ventas históricas y líneas de producto.
+ * sus ventas, líneas y cálculos. Antes guarda en la bitácora una copia
+ * completa de todo lo eliminado.
  */
 export async function eliminarEmpresa(id: string): Promise<void> {
-  try {
-    await prisma.empresa.delete({ where: { id } });
-  } catch (error) {
-    // Si ya no existe (P2025), no hay nada que eliminar.
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")) throw error;
-  }
+  await prisma.$transaction(async (tx) => {
+    const copia = await copiaEmpresa(tx, id);
+    // Si ya no existe, no hay nada que eliminar.
+    if (!copia) return;
+    const calculos = copia.escenarios.reduce((total, e) => total + e.calculos.length, 0);
+    await registrarBitacora(tx, {
+      accion: "ELIMINAR",
+      entidad: "EMPRESA",
+      entidadId: id,
+      empresaId: id,
+      descripcion: `Empresa «${copia.nombre}» eliminada (${copia.escenarios.length} escenarios, ${calculos} cálculos).`,
+      datos: copia,
+    });
+    await tx.empresa.delete({ where: { id } });
+  });
   revalidatePath("/empresas");
   redirect("/empresas?eliminada=1");
 }

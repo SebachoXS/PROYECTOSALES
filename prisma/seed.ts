@@ -1,7 +1,10 @@
 // Datos de ejemplo: casos de prueba 1 y 2 del Sprint 1.
-// Idempotente: borra las empresas de los casos (con sus escenarios, históricos
-// y líneas, por onDelete: Cascade) y las vuelve a crear.
+// Idempotente: borra las empresas de los casos (con sus escenarios, históricos,
+// líneas y cálculos, por onDelete: Cascade), las vuelve a crear y guarda el
+// primer cálculo de cada escenario.
 import { PrismaClient } from "@prisma/client";
+import { registrarBitacora } from "../lib/datos/bitacora";
+import { registrarCalculo } from "../lib/datos/calculos";
 
 const prisma = new PrismaClient();
 
@@ -64,7 +67,8 @@ async function main() {
     const nombreNormalizado = normalizar(caso.nombre);
     await prisma.empresa.deleteMany({ where: { nombreNormalizado } });
 
-    await prisma.empresa.create({
+    const empresa = await prisma.empresa.create({
+      include: { escenarios: true },
       data: {
         nombre: caso.nombre,
         nombreNormalizado,
@@ -93,7 +97,20 @@ async function main() {
         },
       },
     });
-    console.log(`Cargado: ${caso.nombre} (escenario "Base")`);
+    const escenario = empresa.escenarios[0];
+    const registro = await prisma.$transaction(async (tx) => {
+      await registrarBitacora(tx, {
+        accion: "CREAR",
+        entidad: "EMPRESA",
+        entidadId: empresa.id,
+        empresaId: empresa.id,
+        escenarioId: escenario.id,
+        descripcion: `Empresa «${caso.nombre}» cargada con los datos de ejemplo.`,
+        datos: caso,
+      });
+      return registrarCalculo(tx, escenario.id, "INICIAL");
+    });
+    console.log(`Cargado: ${caso.nombre} (escenario "Base", cálculo: ${registro.estado})`);
   }
 }
 

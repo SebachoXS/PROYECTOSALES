@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { registrarBitacora } from "@/lib/datos/bitacora";
+import { registrarCalculo, textoRegistro } from "@/lib/datos/calculos";
 import { prisma } from "@/lib/prisma";
 import {
   renumerar,
@@ -43,23 +45,39 @@ export async function guardarHistoricos(
   if (!escenario) return { ok: false, error: "El escenario no existe." };
 
   const datos = renumerar(validacion.datos);
+  let registro;
   try {
-    await prisma.$transaction([
-      prisma.ventaHistorica.deleteMany({ where: { escenarioId } }),
-      prisma.ventaHistorica.createMany({
+    registro = await prisma.$transaction(async (tx) => {
+      const antes = await tx.ventaHistorica.findMany({
+        where: { escenarioId },
+        orderBy: { x: "asc" },
+        select: { x: true, etiqueta: true, unidades: true },
+      });
+      await tx.ventaHistorica.deleteMany({ where: { escenarioId } });
+      await tx.ventaHistorica.createMany({
         data: datos.map(({ x, etiqueta, unidades }) => ({ escenarioId, x, etiqueta, unidades })),
-      }),
-    ]);
+      });
+      await registrarBitacora(tx, {
+        accion: "GUARDAR_HISTORICOS",
+        entidad: "ESCENARIO",
+        entidadId: escenarioId,
+        empresaId: escenario.empresaId,
+        escenarioId,
+        descripcion: `Ventas históricas de «${escenario.nombre}»: ${antes.length} → ${datos.length} períodos.`,
+        datos: { antes, despues: datos },
+      });
+      return registrarCalculo(tx, escenarioId, "HISTORICOS");
+    });
   } catch {
     return { ok: false, error: "No se pudieron guardar las ventas históricas." };
   }
 
-  revalidatePath(`/escenarios/${escenarioId}`);
-  revalidatePath(`/escenarios/${escenarioId}/historicos`);
+  revalidatePath(`/escenarios/${escenarioId}`, "layout");
   revalidatePath(`/empresas/${escenario.empresaId}`);
+  revalidatePath("/empresas");
   return {
     ok: true,
-    mensaje: `Se guardaron ${datos.length} períodos.`,
+    mensaje: `Se guardaron ${datos.length} períodos. ${textoRegistro(registro)}`,
     avisos: validarParaCalculo(datos.map((d) => d.unidades)),
   };
 }

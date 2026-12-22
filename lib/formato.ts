@@ -37,3 +37,10 @@ export function formatearEntero(valor: Decimal.Value): string {
 export function formatearUSD(valor: Decimal.Value): string {
   return `${formatearDecimal(valor, 2)} USD`;
 }
+
+const FORMATO_FECHA = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
+
+/** Fecha y hora legibles: "22 dic 2026, 09:15". */
+export function formatearFecha(fecha: Date): string {
+  return FORMATO_FECHA.format(fecha);
+}

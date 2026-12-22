@@ -26,6 +26,11 @@ describe("validarParticipacion (CP-11)", () => {
 describe("esquemaLinea – precio", () => {
   const linea = (precio: string) => ({ nombre: "Damas", participacion: "45", precio });
 
+  it("rechaza precios mayores que el máximo de la columna", () => {
+    expect(esquemaLinea.safeParse(linea("1000000000")).success).toBe(true);
+    expect(esquemaLinea.safeParse(linea("1000000000.01")).success).toBe(false);
+  });
+
   it("rechaza 0, −1 y 10,555", () => {
     expect(esquemaLinea.safeParse(linea("0")).success).toBe(false);
     expect(esquemaLinea.safeParse(linea("-1")).success).toBe(false);

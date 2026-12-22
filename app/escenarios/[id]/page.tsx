@@ -37,6 +37,7 @@ export default async function FichaEscenarioPage({
     where: { id },
     include: {
       empresa: true,
+      _count: { select: { calculos: true } },
       ventas: { select: { unidades: true } },
       lineas: { where: { parentId: null }, select: { participacion: true } },
     },
@@ -80,6 +81,10 @@ export default async function FichaEscenarioPage({
                 Duplicar
               </button>
             </form>
+            <Link href={`/escenarios/${escenario.id}/calculos`} className="boton boton-secundario">
+              <IconoTendencia tamano={16} />
+              Historial ({escenario._count.calculos})
+            </Link>
             <Link href={`/escenarios/${escenario.id}/resultados`} className="boton boton-claro">
               <IconoGrafico tamano={16} />
               Calcular

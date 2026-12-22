@@ -2,14 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
+import { DECIMALES_COEFICIENTES } from "@/lib/calculo/minimosCuadrados";
+import { NOMBRES_ORIGEN, type OrigenCalculo } from "@/lib/datos/calculos";
 import {
-  DECIMALES_COEFICIENTES,
-  calcularCoeficientes,
-  ecuacionTexto,
-  interpretacion,
-} from "@/lib/calculo/minimosCuadrados";
-import { proyectar } from "@/lib/calculo/proyeccion";
-import { formatearDecimal, formatearEntero } from "@/lib/formato";
+  calculoVigente,
+  cargarCalculo,
+  proyeccionGuardada,
+  type CalculoGuardado,
+} from "@/lib/datos/consultas";
+import { formatearDecimal, formatearEntero, formatearFecha } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import { validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
@@ -26,30 +27,36 @@ const coeficiente = (valor: Parameters<typeof formatearDecimal>[0]) =>
 
 export default async function ResultadosPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ calculo?: string }>;
 }) {
   const { id } = await params;
+  const { calculo: calculoPedido } = await searchParams;
   const escenario = await prisma.escenario.findUnique({
     where: { id },
-    include: {
-      empresa: true,
-      ventas: { orderBy: { x: "asc" } },
-      lineas: { where: { parentId: null }, orderBy: { orden: "asc" } },
-    },
+    include: { empresa: true, _count: { select: { calculos: true } } },
   });
   if (!escenario) notFound();
 
   const { empresa } = escenario;
-  const unidad = empresa.unidadMedida;
-  const unidades = escenario.ventas.map((v) => v.unidades);
-  const tipo = NOMBRES_TIPO_PERIODO[escenario.tipoPeriodo as TipoPeriodo] ?? escenario.tipoPeriodo;
 
-  // CP-12 y CP-11: se muestran todos los motivos a la vez.
-  const erroresHistoricos = validarParaCalculo(unidades);
-  const erroresLineas = validarParticipacion(
-    escenario.lineas.map((l) => ({ participacion: l.participacion.toString() })),
-  );
+  // Un cálculo anterior (?calculo=id) o el vigente. Todo sale de la base de
+  // datos: lo que se ve es exactamente lo que quedó guardado.
+  let calculo: CalculoGuardado | null = null;
+  if (calculoPedido) {
+    calculo = await cargarCalculo(id, calculoPedido);
+    if (!calculo) notFound();
+  } else {
+    const vigente = await calculoVigente(id);
+    if ("calculo" in vigente) calculo = vigente.calculo;
+  }
+
+  const tipoPeriodo = calculo?.tipoPeriodo ?? escenario.tipoPeriodo;
+  const tipo = NOMBRES_TIPO_PERIODO[tipoPeriodo as TipoPeriodo] ?? tipoPeriodo;
+  const unidad = calculo?.unidadMedida ?? empresa.unidadMedida;
+  const totalCalculos = escenario._count.calculos;
 
   const encabezado = (
     <>
@@ -65,12 +72,22 @@ export default async function ResultadosPage({
         <div>
           <h1>Resultados</h1>
           <div className="etiquetas">
+            {calculo && (
+              <span className={calculo.vigente ? "insignia insignia-ok" : "insignia insignia-aviso"}>
+                Cálculo #{calculo.numero} · {calculo.vigente ? "vigente" : "anterior"}
+              </span>
+            )}
             <span className="insignia insignia-primaria">{tipo}</span>
-            <span className="insignia">Horizonte: {escenario.horizonte} períodos</span>
+            <span className="insignia">Horizonte: {calculo?.horizonte ?? escenario.horizonte} períodos</span>
             <span className="insignia">Unidad: {unidad}</span>
           </div>
         </div>
         <div className="cabecera-acciones">
+          {totalCalculos > 0 && (
+            <Link href={`/escenarios/${escenario.id}/calculos`} className="boton boton-secundario">
+              Historial ({totalCalculos})
+            </Link>
+          )}
           <Link href={`/escenarios/${escenario.id}/historicos`} className="boton boton-secundario">
             Editar históricos
           </Link>
@@ -82,7 +99,19 @@ export default async function ResultadosPage({
     </>
   );
 
-  if (erroresHistoricos.length > 0 || erroresLineas.length > 0) {
+  if (!calculo) {
+    // CP-12 y CP-11: se muestran todos los motivos a la vez, cada uno con su enlace.
+    const datos = await prisma.escenario.findUniqueOrThrow({
+      where: { id },
+      select: {
+        ventas: { orderBy: { x: "asc" }, select: { unidades: true } },
+        lineas: { where: { parentId: null }, select: { participacion: true } },
+      },
+    });
+    const erroresHistoricos = validarParaCalculo(datos.ventas.map((v) => v.unidades));
+    const erroresLineas = validarParticipacion(
+      datos.lineas.map((l) => ({ participacion: l.participacion.toString() })),
+    );
     return (
       <>
         {encabezado}
@@ -90,7 +119,11 @@ export default async function ResultadosPage({
           <div className="tarjeta-cabecera">
             <div>
               <h2>No se puede calcular todavía</h2>
-              <p>Corrija {erroresHistoricos.length + erroresLineas.length === 1 ? "este motivo" : "estos motivos"} para obtener la ecuación y la proyección.</p>
+              <p>
+                Corrija {erroresHistoricos.length + erroresLineas.length === 1 ? "este motivo" : "estos motivos"} para obtener la ecuación y la
+                proyección.
+                {totalCalculos > 0 && " Los cálculos anteriores siguen guardados en el historial."}
+              </p>
             </div>
           </div>
           <ul className={estilos.motivos}>
@@ -118,18 +151,37 @@ export default async function ResultadosPage({
     );
   }
 
-  const { sumatorias, a, b } = calcularCoeficientes(unidades);
-  const proyeccion = proyectar(a, b, unidades.length, escenario.horizonte);
-  const validas = proyeccion.periodos.filter((p) => p.valida).length;
+  const proyeccion = proyeccionGuardada(calculo);
+  const a = calculo.a.toString();
+  const b = calculo.b.toString();
+  const sumatorias = {
+    n: calculo.n,
+    sumX: calculo.sumX.toString(),
+    sumY: calculo.sumY.toString(),
+    sumX2: calculo.sumX2.toString(),
+    sumXY: calculo.sumXY.toString(),
+  };
 
   return (
     <>
       {encabezado}
 
+      {!calculo.vigente && (
+        <p className="aviso">
+          Está viendo el cálculo #{calculo.numero} del {formatearFecha(calculo.createdAt)}, que ya no corresponde a
+          los datos actuales del escenario.{" "}
+          <Link href={`/escenarios/${escenario.id}/resultados`}>Ver el cálculo vigente</Link>
+        </p>
+      )}
+
       <section className="tarjeta ecuacion-tarjeta">
         <h2>Ecuación de mínimos cuadrados</h2>
-        <p className="ecuacion-texto">{ecuacionTexto(a, b)}</p>
-        <p className="ecuacion-interpretacion">{interpretacion(a, b, unidad)}.</p>
+        <p className="ecuacion-texto">{calculo.ecuacion}</p>
+        <p className="ecuacion-interpretacion">{calculo.interpretacion}.</p>
+        <p className={estilos.guardado}>
+          Guardado el {formatearFecha(calculo.createdAt)} ·{" "}
+          {NOMBRES_ORIGEN[calculo.origen as OrigenCalculo] ?? calculo.origen}
+        </p>
       </section>
 
       <div className="indicadores">
@@ -152,7 +204,7 @@ export default async function ResultadosPage({
           <div className="indicador-titulo">Total proyectado</div>
           <div className="indicador-valor">{formatearEntero(proyeccion.total)}</div>
           <div className="indicador-detalle">
-            {unidad} · {validas} de {proyeccion.periodos.length} períodos válidos
+            {unidad} · {calculo.periodosValidos} de {calculo.horizonte} períodos válidos
           </div>
         </div>
       </div>
@@ -165,10 +217,10 @@ export default async function ResultadosPage({
           </div>
         </div>
         <GraficoTendencia
-          historicos={escenario.ventas.map((v) => ({
-            x: v.x,
-            etiqueta: v.etiqueta || `Período ${v.x}`,
-            y: v.unidades,
+          historicos={calculo.historicos.map((h) => ({
+            x: h.x,
+            etiqueta: h.etiqueta || `Período ${h.x}`,
+            y: h.unidades,
           }))}
           proyectados={proyeccion.periodos.map((p) => ({
             x: p.x,
@@ -176,8 +228,8 @@ export default async function ResultadosPage({
             unidades: p.unidades.toNumber(),
             valida: p.valida,
           }))}
-          a={a.toNumber()}
-          b={b.toNumber()}
+          a={Number(a)}
+          b={Number(b)}
           unidad={unidad}
         />
       </section>
@@ -206,13 +258,13 @@ export default async function ResultadosPage({
                 </tr>
               </thead>
               <tbody>
-                {escenario.ventas.map((venta) => (
-                  <tr key={venta.id}>
-                    <td className="numero">{venta.x}</td>
-                    <td>{venta.etiqueta || `Período ${venta.x}`}</td>
-                    <td className="numero">{formatearEntero(venta.unidades)}</td>
-                    <td className="numero">{formatearEntero(venta.x * venta.x)}</td>
-                    <td className="numero">{formatearEntero(venta.x * venta.unidades)}</td>
+                {calculo.historicos.map((fila) => (
+                  <tr key={fila.id}>
+                    <td className="numero">{fila.x}</td>
+                    <td>{fila.etiqueta || `Período ${fila.x}`}</td>
+                    <td className="numero">{formatearEntero(fila.unidades)}</td>
+                    <td className="numero">{formatearEntero(fila.x2.toString())}</td>
+                    <td className="numero">{formatearEntero(fila.xy.toString())}</td>
                   </tr>
                 ))}
               </tbody>

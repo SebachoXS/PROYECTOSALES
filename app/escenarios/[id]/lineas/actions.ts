@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { registrarBitacora } from "@/lib/datos/bitacora";
+import { registrarCalculo, textoRegistro } from "@/lib/datos/calculos";
 import { prisma } from "@/lib/prisma";
 import {
   validarLineas,
@@ -43,20 +45,37 @@ export async function guardarLineas(
   if (!escenario) return { ok: false, error: "El escenario no existe." };
 
   const datos = validacion.datos.map((linea, indice) => ({ ...linea, orden: indice + 1 }));
+  let registro;
   try {
-    await prisma.$transaction([
-      prisma.lineaProducto.deleteMany({ where: { escenarioId, parentId: null } }),
-      prisma.lineaProducto.createMany({ data: datos.map((d) => ({ ...d, escenarioId })) }),
-    ]);
+    registro = await prisma.$transaction(async (tx) => {
+      const antes = await tx.lineaProducto.findMany({
+        where: { escenarioId, parentId: null },
+        orderBy: { orden: "asc" },
+        select: { orden: true, nombre: true, participacion: true, precio: true },
+      });
+      await tx.lineaProducto.deleteMany({ where: { escenarioId, parentId: null } });
+      await tx.lineaProducto.createMany({ data: datos.map((d) => ({ ...d, escenarioId })) });
+      await registrarBitacora(tx, {
+        accion: "GUARDAR_LINEAS",
+        entidad: "ESCENARIO",
+        entidadId: escenarioId,
+        empresaId: escenario.empresaId,
+        escenarioId,
+        descripcion: `Líneas de producto de «${escenario.nombre}»: ${antes.length} → ${datos.length} líneas.`,
+        datos: { antes, despues: datos },
+      });
+      return registrarCalculo(tx, escenarioId, "LINEAS");
+    });
   } catch {
     return { ok: false, error: "No se pudieron guardar las líneas." };
   }
 
-  revalidatePath(`/escenarios/${escenarioId}`);
-  revalidatePath(`/escenarios/${escenarioId}/lineas`);
+  revalidatePath(`/escenarios/${escenarioId}`, "layout");
+  revalidatePath(`/empresas/${escenario.empresaId}`);
+  revalidatePath("/empresas");
   return {
     ok: true,
-    mensaje: `Se guardaron ${datos.length} líneas.`,
+    mensaje: `Se guardaron ${datos.length} líneas. ${textoRegistro(registro)}`,
     avisos: validarParticipacion(datos),
   };
 }

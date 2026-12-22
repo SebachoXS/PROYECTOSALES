@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { normalizarNombre } from "./empresa";
+import { formatearDecimal } from "@/lib/formato";
 
 const PATRON_NUMERO = /^-?\d+(\.\d+)?$/;
 
@@ -9,6 +10,9 @@ const PATRON_NUMERO = /^-?\d+(\.\d+)?$/;
  * canónico para guardarlo como Decimal ("38", "33.33").
  * Debe ser > 0, con hasta 2 decimales y, si se indica, ≤ máximo.
  */
+/** Precio máximo admitido por la columna DECIMAL(12,2) de la base de datos (con margen). */
+export const PRECIO_MAXIMO = 1_000_000_000;
+
 function campoDecimal(etiqueta: string, maximo?: number) {
   return z.string().transform((valor, ctx) => {
     const texto = valor.trim().replace(",", ".");
@@ -26,7 +30,10 @@ function campoDecimal(etiqueta: string, maximo?: number) {
       return z.NEVER;
     }
     if (maximo !== undefined && numero.gt(maximo)) {
-      ctx.addIssue({ code: "custom", message: `${etiqueta} no puede ser mayor que ${maximo}.` });
+      ctx.addIssue({
+        code: "custom",
+        message: `${etiqueta} no puede ser mayor que ${formatearDecimal(maximo, 2, { sinCerosSobrantes: true })}.`,
+      });
       return z.NEVER;
     }
     if (numero.decimalPlaces() > 2) {
@@ -44,7 +51,8 @@ export const esquemaLinea = z.object({
     .min(1, "El nombre de la línea es obligatorio.")
     .max(60, "El nombre no puede superar los 60 caracteres."),
   participacion: campoDecimal("La participación", 100),
-  precio: campoDecimal("El precio"),
+  // Máximo de la columna DECIMAL(12,2) con margen.
+  precio: campoDecimal("El precio", PRECIO_MAXIMO),
 });
 
 export type DatosLinea = z.infer<typeof esquemaLinea>;
