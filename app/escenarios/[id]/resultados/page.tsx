@@ -10,6 +10,8 @@ import {
 import { formatearDecimal, formatearEntero } from "@/lib/formato";
 import { validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
+import { proyectar } from "@/lib/calculo/proyeccion";
+import TablaProyeccion from "./TablaProyeccion";
 import estilos from "./resultados.module.css";
 
 export const dynamic = "force-dynamic";
@@ -146,8 +148,12 @@ export default async function ResultadosPage({
         <p className={estilos.interpretacion}>{interpretacion(a, b, unidad)}.</p>
       </section>
 
-      {/* La tabla de proyección se agrega en TI-08.2. */}
-      <section id="proyeccion"></section>
+      <div id="proyeccion">
+        <TablaProyeccion
+          proyeccion={proyectar(a, b, unidades.length, escenario.horizonte)}
+          unidad={unidad}
+        />
+      </div>
     </>
   );
 }

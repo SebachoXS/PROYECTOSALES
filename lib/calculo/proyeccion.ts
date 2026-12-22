@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { formatearEntero } from "@/lib/formato";
 import { redondearHalfUp } from "./redondeo";
 import type { PeriodoProyectado, Proyeccion } from "./tipos";
 
@@ -51,7 +52,7 @@ export function proyectar(
       total = total.plus(unidades);
     } else {
       advertencias.push(
-        `El período ${x} da una proyección negativa (${unidades.toFixed()}): se marca como no válida y no entra al total.`,
+        `El período ${x} da una proyección negativa (${formatearEntero(unidades)}): se marca como no válida y no entra al total.`,
       );
     }
     periodos.push({ x, valorExacto, unidades, valida });
