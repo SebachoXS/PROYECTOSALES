@@ -171,3 +171,13 @@ export async function duplicarEscenario(id: string): Promise<void> {
   revalidatePath(`/empresas/${nuevo.empresaId}`);
   redirect(`/escenarios/${nuevo.id}`);
 }
+
+/** Elimina el escenario con sus ventas históricas y líneas (en cascada). */
+export async function eliminarEscenario(id: string): Promise<void> {
+  const escenario = await prisma.escenario.findUnique({ where: { id }, select: { empresaId: true } });
+  if (!escenario) redirect("/empresas");
+  await prisma.escenario.delete({ where: { id } });
+  revalidatePath(`/empresas/${escenario.empresaId}`);
+  revalidatePath("/empresas");
+  redirect(`/empresas/${escenario.empresaId}?eliminado=1`);
+}

@@ -1,6 +1,18 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { IconoLogo } from "./_componentes/Iconos";
+import NavLateral from "./_componentes/NavLateral";
 import "./globals.css";
+
+// Fuente incluida en el repositorio (licencia OFL): no depende de internet.
+const fuente = localFont({
+  src: "./fuentes/PlusJakartaSans-Variable.woff2",
+  weight: "400 800",
+  display: "swap",
+  variable: "--fuente-marca",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -10,38 +22,64 @@ export const metadata: Metadata = {
   description: "Presupuesto de ventas por mínimos cuadrados",
 };
 
-export default function RootLayout({
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const empresas = await prisma.empresa.findMany({
+    orderBy: { nombre: "asc" },
+    select: { id: true, nombre: true, _count: { select: { escenarios: true } } },
+  });
+
   return (
-    <html lang="es">
+    <html lang="es" className={fuente.variable}>
       <body>
-        <header className="barra">
-          <div className="barra-interior">
-            <Link href="/empresas" className="marca">
+        <div className="app">
+          <aside className="lateral">
+            <Link href="/empresas" className="lateral-marca">
               <span className="marca-logo" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 20h18" />
-                  <path d="M5 16l5-5 4 3 6-7" />
-                  <path d="M15 7h5v5" />
-                </svg>
+                <IconoLogo tamano={20} />
               </span>
               <span>
                 ProyecSales
                 <small>Presupuesto de ventas</small>
               </span>
             </Link>
-            <nav className="nav-principal" aria-label="Navegación principal">
+
+            <NavLateral
+              total={empresas.length}
+              empresas={empresas.slice(0, 12).map((e) => ({
+                id: e.id,
+                nombre: e.nombre,
+                escenarios: e._count.escenarios,
+              }))}
+            />
+
+            <div className="lateral-pie">
+              <p>
+                <strong>Método:</strong> mínimos cuadrados
+              </p>
+              <p>Y = a + bX · redondeo HALF_UP</p>
+            </div>
+          </aside>
+
+          <div className="contenido">
+            <header className="barra-movil">
+              <Link href="/empresas" className="lateral-marca">
+                <span className="marca-logo" aria-hidden="true">
+                  <IconoLogo tamano={20} />
+                </span>
+                ProyecSales
+              </Link>
               <Link href="/empresas">Empresas</Link>
-            </nav>
+            </header>
+            <main>{children}</main>
+            <footer className="pie">ProyecSales · Presupuesto de ventas por mínimos cuadrados · Grupo 2</footer>
           </div>
-        </header>
-        <main>{children}</main>
-        <footer className="pie">
-          ProyecSales · Presupuesto de ventas por el método de mínimos cuadrados · Grupo 2
-        </footer>
+        </div>
       </body>
     </html>
   );

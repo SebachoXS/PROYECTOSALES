@@ -91,3 +91,18 @@ export async function editarEmpresa(
   revalidatePath(`/empresas/${id}`);
   redirect(`/empresas/${id}`);
 }
+
+/**
+ * Elimina la empresa y, en cascada (onDelete: Cascade), sus escenarios con
+ * sus ventas históricas y líneas de producto.
+ */
+export async function eliminarEmpresa(id: string): Promise<void> {
+  try {
+    await prisma.empresa.delete({ where: { id } });
+  } catch (error) {
+    // Si ya no existe (P2025), no hay nada que eliminar.
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")) throw error;
+  }
+  revalidatePath("/empresas");
+  redirect("/empresas?eliminada=1");
+}

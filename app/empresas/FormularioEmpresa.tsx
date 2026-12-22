@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import type { EstadoFormularioEmpresa } from "./actions";
 
 type Props = {
@@ -10,14 +10,20 @@ type Props = {
   ) => Promise<EstadoFormularioEmpresa>;
   valoresIniciales?: { nombre: string; unidadMedida: string };
   textoBoton: string;
+  /** Se llama cuando el guardado termina bien (p. ej. para cerrar un modal). */
+  alGuardar?: () => void;
 };
 
 const estadoInicial: EstadoFormularioEmpresa = { ok: false, errores: {} };
 
-export default function FormularioEmpresa({ accion, valoresIniciales, textoBoton }: Props) {
+export default function FormularioEmpresa({ accion, valoresIniciales, textoBoton, alGuardar }: Props) {
   const [estado, ejecutar, enviando] = useActionState(accion, estadoInicial);
   const valores = estado.valores ?? valoresIniciales ?? { nombre: "", unidadMedida: "" };
   const { errores } = estado;
+
+  useEffect(() => {
+    if (estado.ok) alGuardar?.();
+  }, [estado, alGuardar]);
 
   return (
     <form action={ejecutar} className="formulario" noValidate>

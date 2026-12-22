@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { TIPOS_PERIODO } from "@/lib/constantes";
 import { HORIZONTE_POR_DEFECTO, NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import type { EstadoFormularioEscenario } from "./actions";
@@ -12,6 +12,8 @@ type Props = {
   ) => Promise<EstadoFormularioEscenario>;
   valoresIniciales?: { nombre: string; tipoPeriodo: string; horizonte: string };
   textoBoton: string;
+  /** Se llama cuando el guardado termina bien (p. ej. para cerrar un modal). */
+  alGuardar?: () => void;
   /** El tipo de período no se puede cambiar si el escenario ya tiene históricos. */
   bloquearTipoPeriodo?: boolean;
 };
@@ -22,12 +24,17 @@ export default function FormularioEscenario({
   accion,
   valoresIniciales,
   textoBoton,
+  alGuardar,
   bloquearTipoPeriodo = false,
 }: Props) {
   const [estado, ejecutar, enviando] = useActionState(accion, estadoInicial);
   const valores = estado.valores ??
     valoresIniciales ?? { nombre: "", tipoPeriodo: "MENSUAL", horizonte: String(HORIZONTE_POR_DEFECTO) };
   const { errores } = estado;
+
+  useEffect(() => {
+    if (estado.ok) alGuardar?.();
+  }, [estado, alGuardar]);
 
   return (
     // key: al cambiar los valores (p. ej. tras guardar) se vuelven a cargar en el formulario.

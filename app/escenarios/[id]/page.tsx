@@ -7,8 +7,16 @@ import { formatearDecimal } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import { MINIMO_PERIODOS, validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
+import BotonEliminar from "@/app/_componentes/BotonEliminar";
+import {
+  IconoCopiar,
+  IconoEtiqueta,
+  IconoGrafico,
+  IconoTabla,
+  IconoTendencia,
+} from "@/app/_componentes/Iconos";
 import Migas from "@/app/_componentes/Migas";
-import { duplicarEscenario, editarEscenario } from "../actions";
+import { duplicarEscenario, editarEscenario, eliminarEscenario } from "../actions";
 import FormularioEscenario from "../FormularioEscenario";
 
 export const dynamic = "force-dynamic";
@@ -47,39 +55,46 @@ export default async function FichaEscenarioPage({
 
   return (
     <>
-      <Migas
-        items={[
-          { texto: "Empresas", href: "/empresas" },
-          { texto: empresa.nombre, href: `/empresas/${empresa.id}` },
-          { texto: escenario.nombre },
-        ]}
-      />
-      <div className="cabecera">
-        <div>
-          <h1>{escenario.nombre}</h1>
-          <div className="etiquetas">
-            <span className="insignia insignia-primaria">{tipo}</span>
-            <span className="insignia">Horizonte: {escenario.horizonte} períodos</span>
-            <span className="insignia">Unidad: {empresa.unidadMedida}</span>
+      <section className="hero">
+        <Migas
+          items={[
+            { texto: "Empresas", href: "/empresas" },
+            { texto: empresa.nombre, href: `/empresas/${empresa.id}` },
+            { texto: escenario.nombre },
+          ]}
+        />
+        <div className="hero-fila">
+          <div>
+            <p className="hero-antetitulo">Escenario de presupuesto</p>
+            <h1>{escenario.nombre}</h1>
+            <div className="etiquetas">
+              <span className="insignia">{tipo}</span>
+              <span className="insignia">Horizonte: {escenario.horizonte} períodos</span>
+              <span className="insignia">Unidad: {empresa.unidadMedida}</span>
+            </div>
+          </div>
+          <div className="cabecera-acciones">
+            <form action={duplicarEscenario.bind(null, escenario.id)}>
+              <button type="submit" className="boton boton-secundario">
+                <IconoCopiar tamano={16} />
+                Duplicar
+              </button>
+            </form>
+            <Link href={`/escenarios/${escenario.id}/resultados`} className="boton boton-claro">
+              <IconoGrafico tamano={16} />
+              Calcular
+            </Link>
           </div>
         </div>
-        <div className="cabecera-acciones">
-          <form action={duplicarEscenario.bind(null, escenario.id)}>
-            <button type="submit" className="boton boton-secundario">
-              Duplicar
-            </button>
-          </form>
-          <Link href={`/escenarios/${escenario.id}/resultados`} className="boton">
-            Calcular
-          </Link>
-        </div>
-      </div>
+      </section>
 
       <ol className="pasos" aria-label="Pasos para calcular">
         <li>
           <Link href={`/escenarios/${escenario.id}/historicos`} className="paso">
             <span className="paso-arriba">
-              <span className="paso-numero">1</span>
+              <span className="paso-numero">
+                <IconoTabla tamano={20} />
+              </span>
               <EstadoPaso listo={historicosListos} />
             </span>
             <span className="paso-titulo">Ventas históricas</span>
@@ -91,7 +106,9 @@ export default async function FichaEscenarioPage({
         <li>
           <Link href={`/escenarios/${escenario.id}/lineas`} className="paso">
             <span className="paso-arriba">
-              <span className="paso-numero">2</span>
+              <span className="paso-numero">
+                <IconoEtiqueta tamano={20} />
+              </span>
               <EstadoPaso listo={lineasListas} />
             </span>
             <span className="paso-titulo">Líneas de producto</span>
@@ -104,7 +121,9 @@ export default async function FichaEscenarioPage({
         <li>
           <Link href={`/escenarios/${escenario.id}/resultados`} className="paso">
             <span className="paso-arriba">
-              <span className="paso-numero">3</span>
+              <span className="paso-numero">
+                <IconoTendencia tamano={20} />
+              </span>
               {listo ? (
                 <span className="insignia insignia-ok">✓ Listo para calcular</span>
               ) : (
@@ -137,6 +156,23 @@ export default async function FichaEscenarioPage({
           textoBoton="Guardar cambios"
         />
       </section>
+
+      <div className="zona-peligro">
+        <div>
+          <h3>Eliminar escenario</h3>
+          <p>Borra el escenario con sus ventas históricas y líneas de producto. No se puede deshacer.</p>
+        </div>
+        <BotonEliminar
+          accion={eliminarEscenario.bind(null, escenario.id)}
+          titulo={`Eliminar el escenario «${escenario.nombre}»`}
+          mensaje={`Se eliminará el escenario «${escenario.nombre}» de ${empresa.nombre} con:`}
+          detalles={[
+            `${n} ${n === 1 ? "período" : "períodos"} de ventas históricas`,
+            `${escenario.lineas.length} ${escenario.lineas.length === 1 ? "línea" : "líneas"} de producto`,
+          ]}
+          textoBoton="Eliminar escenario"
+        />
+      </div>
     </>
   );
 }
