@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Modelo definido en [`prisma/schema.prisma`](../prisma/schema.prisma) (Prisma 6 y SQLite).
+Modelo definido en [`prisma/schema.prisma`](../prisma/schema.prisma) (Prisma 6 y PostgreSQL).
 
 ## Diagrama entidad-relación
 
@@ -135,6 +135,6 @@ Reglas que hay que tener en cuenta:
 
 ## Decisiones
 
-- **Sin `enum`:** SQLite no los admite. Los valores permitidos están en [`lib/constantes.ts`](../lib/constantes.ts).
+- **Sin `enum`:** se heredó de la versión con SQLite y se mantiene para no cambiar el código; los valores permitidos están en [`lib/constantes.ts`](../lib/constantes.ts).
 - **`Decimal` y nunca `Float`:** evita los errores de coma flotante en participaciones y precios.
 - **Borrado en cascada:** al eliminar una empresa se eliminan sus escenarios, y con ellos sus ventas históricas y líneas.

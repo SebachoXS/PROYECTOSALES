@@ -1,13 +1,13 @@
 // Modelo de datos de ProyecSales. Diagrama y descripción: docs/modelo-datos.md
-// SQLite no admite enum: los valores fijos se guardan como String y se validan
-// con Zod y las constantes de lib/constantes.ts.
+// Base de datos: PostgreSQL (docker-compose.yml). Los valores fijos se guardan
+// como String y se validan con Zod y las constantes de lib/constantes.ts.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -89,3 +89,4 @@ model Usuario {
 
   @@map("usuario")
 }
+
