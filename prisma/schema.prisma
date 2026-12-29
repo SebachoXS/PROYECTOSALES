@@ -26,9 +26,10 @@ model Empresa {
   nombreNormalizado String      @unique
   unidadMedida      String
   moneda            String      @default("USD")
-  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime         @updatedAt @db.Timestamptz(3)
   escenarios        Escenario[]
+  usuarios          UsuarioEmpresa[]
 
   @@map("empresa")
 }
@@ -230,16 +231,30 @@ model Bitacora {
   @@map("bitacora")
 }
 
-/// Reservado para el Sprint 2 (autenticación).
+/// Usuarios del sistema con rol y empresas asignadas (autenticación del Sprint 2).
 model Usuario {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String           @id @default(cuid())
+  email        String           @unique
   nombre       String
   passwordHash String
   /// Valores permitidos: ADMINISTRADOR | ANALISTA | GERENTE
   rol          String
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  empresas     UsuarioEmpresa[]
 
   @@map("usuario")
+}
+
+/// Empresas asignadas a un usuario (analista o gerente). El administrador
+/// tiene acceso a todas las empresas sin necesidad de filas en esta tabla.
+model UsuarioEmpresa {
+  usuarioId String
+  empresaId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, empresaId])
+  @@index([empresaId])
+  @@map("usuario_empresa")
 }

@@ -1,8 +1,11 @@
-// Datos de ejemplo: casos de prueba 1 y 2 del Sprint 1.
+// Datos de ejemplo: casos de prueba 1 y 2 del Sprint 1 y usuarios de ejemplo del Sprint 2.
 // Idempotente: borra las empresas de los casos (con sus escenarios, históricos,
-// líneas y cálculos, por onDelete: Cascade), las vuelve a crear y guarda el
-// primer cálculo de cada escenario.
+// líneas, cálculos y asignaciones usuario_empresa, por onDelete: Cascade), las
+// vuelve a crear, guarda el primer cálculo de cada escenario y actualiza los
+// usuarios de ejemplo junto con sus empresas asignadas.
 import { PrismaClient } from "@prisma/client";
+import { hashContrasena } from "../lib/auth/contrasena";
+import type { Rol } from "../lib/constantes";
 import { registrarBitacora } from "../lib/datos/bitacora";
 import { registrarCalculo } from "../lib/datos/calculos";
 
@@ -63,6 +66,13 @@ function normalizar(nombre: string): string {
 }
 
 async function main() {
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword) {
+    throw new Error("Falta la variable de entorno SEED_PASSWORD para crear los usuarios de ejemplo.");
+  }
+
+  const empresaIdsPorNombre = new Map<string, string>();
+
   for (const caso of CASOS) {
     const nombreNormalizado = normalizar(caso.nombre);
     await prisma.empresa.deleteMany({ where: { nombreNormalizado } });
@@ -97,6 +107,7 @@ async function main() {
         },
       },
     });
+    empresaIdsPorNombre.set(nombreNormalizado, empresa.id);
     const escenario = empresa.escenarios[0];
     const registro = await prisma.$transaction(async (tx) => {
       await registrarBitacora(tx, {
@@ -111,6 +122,53 @@ async function main() {
       return registrarCalculo(tx, escenario.id, "INICIAL");
     });
     console.log(`Cargado: ${caso.nombre} (escenario "Base", cálculo: ${registro.estado})`);
+  }
+
+  const idCalzados = empresaIdsPorNombre.get(normalizar("Calzados Andinos"));
+  const todasEmpresas = Array.from(empresaIdsPorNombre.values());
+  if (!idCalzados) {
+    throw new Error("No se encontró el id de la empresa «Calzados Andinos».");
+  }
+
+  const usuarios: { email: string; nombre: string; rol: Rol; empresaIds: string[] }[] = [
+    {
+      email: "admin@proyecsales.test",
+      nombre: "Administrador",
+      rol: "ADMINISTRADOR",
+      empresaIds: [],
+    },
+    {
+      email: "analista@proyecsales.test",
+      nombre: "Analista",
+      rol: "ANALISTA",
+      empresaIds: todasEmpresas,
+    },
+    {
+      // Solo Calzados Andinos, para demostrar CP-14 (acceso denegado a otra empresa).
+      email: "gerente@proyecsales.test",
+      nombre: "Gerente",
+      rol: "GERENTE",
+      empresaIds: [idCalzados],
+    },
+  ];
+
+  const passwordHash = await hashContrasena(seedPassword);
+
+  for (const u of usuarios) {
+    await prisma.$transaction(async (tx) => {
+      const usuario = await tx.usuario.upsert({
+        where: { email: u.email },
+        update: { nombre: u.nombre, rol: u.rol, passwordHash },
+        create: { email: u.email, nombre: u.nombre, rol: u.rol, passwordHash },
+      });
+      await tx.usuarioEmpresa.deleteMany({ where: { usuarioId: usuario.id } });
+      if (u.empresaIds.length > 0) {
+        await tx.usuarioEmpresa.createMany({
+          data: u.empresaIds.map((empresaId) => ({ usuarioId: usuario.id, empresaId })),
+        });
+      }
+    });
+    console.log(`Cargado usuario: ${u.email} (${u.rol}, ${u.empresaIds.length} empresa(s) asignada(s))`);
   }
 }
 
