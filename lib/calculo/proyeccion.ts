@@ -10,9 +10,9 @@ export const HORIZONTE_MAXIMO = 12;
 export const HORIZONTE_CONFIABLE = 6;
 
 /**
- * Proyecta las unidades de los períodos n+1 … n+h con Y = a + bX, donde X
- * sigue la numeración centrada (n = 5: X = 3, 4, 5…; n = 6: X = 7, 9, 11…),
- * redondeadas HALF_UP a entero.
+ * Proyecta las unidades de los períodos X = n+1 … n+h con Y = a + bX,
+ * redondeadas HALF_UP a entero. También guarda la X centrada de cada período
+ * (método de pares e impares) para la comprobación.
  * - Una proyección negativa se marca no válida, no entra al total y genera
  *   una advertencia (no se reemplaza por 0).
  * - El total suma las unidades ya redondeadas de los períodos válidos.
@@ -47,7 +47,7 @@ export function proyectar(
 
   for (let x = n + 1; x <= n + h; x++) {
     const xCentrada = valorX(x, n);
-    const valorExacto = coefA.plus(coefB.times(xCentrada));
+    const valorExacto = coefA.plus(coefB.times(x));
     const unidades = redondearHalfUp(valorExacto);
     const valida = !unidades.isNegative() || unidades.isZero();
 

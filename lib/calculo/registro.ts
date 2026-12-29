@@ -2,16 +2,26 @@ import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
-import { calcularCoeficientes, ecuacionTexto, interpretacion, pasoX, valorX } from "./minimosCuadrados";
+import { etiquetasProyectadas, NOMBRE_PERIODO_SINGULAR } from "./etiquetas";
+import {
+  calcularCoeficientes,
+  calcularCoeficientesParesImpares,
+  ecuacionTexto,
+  interpretacion,
+  pasoX,
+  valorX,
+} from "./minimosCuadrados";
 import { proyectar } from "./proyeccion";
 
 /**
- * Método con que se calcula. Si el método cambia, cambia la huella y los
- * escenarios se recalculan.
- * - X_CENTRADA: pares e impares (ΣX = 0), el método actual.
- * - X_CONSECUTIVA: X = 1..n, el que se usó antes (solo en cálculos antiguos).
+ * Método con que se calcula el resultado principal. Si cambia, cambia la
+ * huella y los escenarios se recalculan.
+ * - X_CONSECUTIVA: X = 1..n, igual que el Excel del curso (el actual). Se
+ *   guarda además la comprobación por pares e impares.
+ * - X_CENTRADA: pares e impares como resultado principal (solo en cálculos
+ *   antiguos).
  */
-export const METODO_ACTUAL = "X_CENTRADA";
+export const METODO_ACTUAL = "X_CONSECUTIVA";
 
 /** Decimales con que se guardan a, b y el valor exacto de la recta (columna DECIMAL(65,30)). */
 export const DECIMALES_GUARDADOS = 30;
@@ -32,8 +42,8 @@ export type EntradaCalculo = {
 export type CalculoPreparado = {
   huella: string;
   metodo: typeof METODO_ACTUAL;
-  /** Distancia entre valores de X: 1 si n es impar, 2 si n es par. */
-  paso: 1 | 2;
+  /** Distancia entre valores de X del método principal (1). */
+  paso: 1;
   tipoPeriodo: string;
   horizonte: number;
   unidadMedida: string;
@@ -50,6 +60,8 @@ export type CalculoPreparado = {
   total: Decimal;
   periodosValidos: number;
   advertencias: string[];
+  /** Comprobación por pares e impares (X centrada, ΣX = 0). */
+  paresImpares: { paso: 1 | 2; sumX2: Decimal; sumXY: Decimal; a: Decimal; b: Decimal; ecuacion: string };
   historicos: {
     x: number;
     xCentrada: number;
@@ -59,7 +71,14 @@ export type CalculoPreparado = {
     xy: Decimal;
   }[];
   lineas: { orden: number; nombre: string; participacion: Decimal; precio: Decimal }[];
-  periodos: { x: number; xCentrada: number; valorExacto: Decimal; unidades: Decimal; valida: boolean }[];
+  periodos: {
+    x: number;
+    xCentrada: number;
+    etiqueta: string;
+    valorExacto: Decimal;
+    unidades: Decimal;
+    valida: boolean;
+  }[];
 };
 
 const aGuardar = (valor: Decimal) => valor.toDecimalPlaces(DECIMALES_GUARDADOS, Decimal.ROUND_HALF_UP);
@@ -101,16 +120,21 @@ export function prepararCalculo(
   if (motivos.length > 0) return { listo: false, motivos };
 
   const n = unidades.length;
-  const paso = pasoX(n);
   const { sumatorias, a, b } = calcularCoeficientes(unidades);
   const proyeccion = proyectar(a, b, n, entrada.horizonte);
+  const centrado = calcularCoeficientesParesImpares(unidades);
+  const etiquetas = etiquetasProyectadas(
+    entrada.historicos.map((h) => h.etiqueta),
+    entrada.horizonte,
+  );
+  const periodo = NOMBRE_PERIODO_SINGULAR[entrada.tipoPeriodo] ?? "período";
 
   return {
     listo: true,
     calculo: {
       huella: huellaEntrada(entrada),
       metodo: METODO_ACTUAL,
-      paso,
+      paso: 1,
       tipoPeriodo: entrada.tipoPeriodo,
       horizonte: entrada.horizonte,
       unidadMedida: entrada.unidadMedida,
@@ -123,16 +147,23 @@ export function prepararCalculo(
       a: aGuardar(a),
       b: aGuardar(b),
       ecuacion: ecuacionTexto(a, b),
-      interpretacion: interpretacion(a, b, entrada.unidadMedida, paso),
+      interpretacion: interpretacion(a, b, entrada.unidadMedida, periodo),
       total: proyeccion.total,
       periodosValidos: proyeccion.periodos.filter((p) => p.valida).length,
       advertencias: proyeccion.advertencias,
+      paresImpares: {
+        paso: pasoX(n),
+        sumX2: centrado.sumatorias.sumX2,
+        sumXY: centrado.sumatorias.sumXY,
+        a: aGuardar(centrado.a),
+        b: aGuardar(centrado.b),
+        ecuacion: ecuacionTexto(centrado.a, centrado.b),
+      },
       historicos: entrada.historicos.map((h) => {
-        const xCentrada = valorX(h.x, n);
-        const x = new Decimal(xCentrada);
+        const x = new Decimal(h.x);
         return {
           x: h.x,
-          xCentrada,
+          xCentrada: valorX(h.x, n),
           etiqueta: h.etiqueta,
           unidades: h.unidades,
           x2: x.times(x),
@@ -145,9 +176,10 @@ export function prepararCalculo(
         participacion: new Decimal(l.participacion),
         precio: new Decimal(l.precio),
       })),
-      periodos: proyeccion.periodos.map((p) => ({
+      periodos: proyeccion.periodos.map((p, k) => ({
         x: p.x,
         xCentrada: p.xCentrada,
+        etiqueta: etiquetas[k],
         valorExacto: aGuardar(p.valorExacto),
         unidades: p.unidades,
         valida: p.valida,

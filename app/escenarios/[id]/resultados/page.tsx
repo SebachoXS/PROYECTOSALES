@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
+import Decimal from "decimal.js";
+import { NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
 import { DECIMALES_COEFICIENTES, rectaPorPeriodo } from "@/lib/calculo/minimosCuadrados";
 import { NOMBRES_ORIGEN, type OrigenCalculo } from "@/lib/datos/calculos";
 import {
@@ -161,10 +163,28 @@ export default async function ResultadosPage({
     sumX2: calculo.sumX2.toString(),
     sumXY: calculo.sumXY.toString(),
   };
-  // Cálculos antiguos (X = 1..n) se siguen mostrando como se guardaron.
+  // Los cálculos antiguos hechos con X centrada como principal se muestran tal cual.
   const centrada = calculo.metodo === "X_CENTRADA";
-  const par = calculo.n % 2 === 0;
   const recta = centrada ? rectaPorPeriodo(a, b, calculo.n) : { a, b };
+  const periodo = NOMBRE_PERIODO_SINGULAR[calculo.tipoPeriodo] ?? "período";
+  const nombreColumna = periodo.charAt(0).toUpperCase() + periodo.slice(1);
+  const n = sumatorias.n;
+  const paresImpares =
+    calculo.ecuacionParesImpares !== null &&
+    calculo.aParesImpares !== null &&
+    calculo.bParesImpares !== null &&
+    calculo.sumX2ParesImpares !== null &&
+    calculo.sumXYParesImpares !== null &&
+    calculo.pasoParesImpares !== null
+      ? {
+          ecuacion: calculo.ecuacionParesImpares,
+          a: calculo.aParesImpares.toString(),
+          b: calculo.bParesImpares.toString(),
+          sumX2: calculo.sumX2ParesImpares.toString(),
+          sumXY: calculo.sumXYParesImpares.toString(),
+          par: calculo.pasoParesImpares === 2,
+        }
+      : null;
   const xs = calculo.historicos.map((h) => h.xCentrada);
   const rangoX = `${formatearEntero(xs[0])} … ${formatearEntero(xs[xs.length - 1])}`;
 
@@ -195,21 +215,17 @@ export default async function ResultadosPage({
           <div className="indicador-titulo">Pendiente (b)</div>
           <div className="indicador-valor">{coeficiente(b)}</div>
           <div className="indicador-detalle">
-            {centrada && par
-              ? `${unidad} por cada 2 en X (${coeficiente(calculo.b.times(2).toString())} por período)`
-              : `${unidad} por período`}
+            {unidad} por {periodo}
           </div>
         </div>
         <div className="indicador">
           <div className="indicador-titulo">Intersección (a)</div>
           <div className="indicador-valor">{coeficiente(a)}</div>
-          <div className="indicador-detalle">
-            {centrada ? `${unidad}: promedio de ventas (ΣY / n)` : `${unidad} en X = 0`}
-          </div>
+          <div className="indicador-detalle">{unidad} en X = 0</div>
         </div>
         <div className="indicador">
           <div className="indicador-titulo">Períodos históricos</div>
-          <div className="indicador-valor">{formatearEntero(sumatorias.n)}</div>
+          <div className="indicador-valor">{formatearEntero(n)}</div>
           <div className="indicador-detalle">ΣY = {formatearEntero(sumatorias.sumY)} {unidad}</div>
         </div>
         <div className="indicador">
@@ -246,10 +262,6 @@ export default async function ResultadosPage({
         />
       </section>
 
-      <div id="proyeccion">
-        <TablaProyeccion proyeccion={proyeccion} unidad={unidad} />
-      </div>
-
       <div className="rejilla">
         <section className="tarjeta">
           <div className="tarjeta-cabecera">
@@ -257,10 +269,8 @@ export default async function ResultadosPage({
               <h2>Tabla de cálculo</h2>
               <p>
                 {centrada
-                  ? par
-                    ? `n = ${calculo.n} es par: X va de 2 en 2 (${rangoX}) y ΣX = 0.`
-                    : `n = ${calculo.n} es impar: el período del medio es X = 0 y X va de 1 en 1 (${rangoX}).`
-                  : "Cálculo antiguo: X = 1..n consecutiva."}{" "}
+                  ? `Cálculo antiguo con X centrada (${rangoX}).`
+                  : `X = 1, 2, 3 … ${n} (un número por período).`}{" "}
                 Y = unidades vendidas.
               </p>
             </div>
@@ -280,7 +290,7 @@ export default async function ResultadosPage({
                 {calculo.historicos.map((fila) => (
                   <tr key={fila.id}>
                     <td>{fila.etiqueta || `Período ${fila.x}`}</td>
-                    <td className="numero fuerte">{formatearEntero(fila.xCentrada)}</td>
+                    <td className="numero fuerte">{formatearEntero(centrada ? fila.xCentrada : fila.x)}</td>
                     <td className="numero">{formatearEntero(fila.unidades)}</td>
                     <td className="numero">{formatearEntero(fila.x2.toString())}</td>
                     <td className="numero">{formatearEntero(fila.xy.toString())}</td>
@@ -301,10 +311,10 @@ export default async function ResultadosPage({
         </section>
 
         <section className="tarjeta">
-          <h2>Sumatorias y coeficientes</h2>
+          <h2>Cálculo de los coeficientes</h2>
           <dl className="datos">
             <dt>n</dt>
-            <dd>{formatearEntero(sumatorias.n)}</dd>
+            <dd>{formatearEntero(n)}</dd>
             <dt>ΣX</dt>
             <dd>{formatearEntero(sumatorias.sumX)}</dd>
             <dt>ΣY</dt>
@@ -320,22 +330,116 @@ export default async function ResultadosPage({
           </dl>
           {centrada ? (
             <div className={estilos.formulas}>
-              <p>Como ΣX = 0:</p>
-              <p>
-                b = ΣXY / ΣX² = {formatearEntero(sumatorias.sumXY)} / {formatearEntero(sumatorias.sumX2)} ={" "}
-                {coeficiente(b)}
-              </p>
-              <p>
-                a = ΣY / n = {formatearEntero(sumatorias.sumY)} / {sumatorias.n} = {coeficiente(a)}
-              </p>
+              <p>b = ΣXY / ΣX² = {coeficiente(b)}</p>
+              <p>a = ΣY / n = {coeficiente(a)}</p>
             </div>
           ) : (
             <div className={estilos.formulas}>
               <p>b = (n·ΣXY − ΣX·ΣY) / (n·ΣX² − (ΣX)²)</p>
+              <p>
+                b = ({n}·{formatearEntero(sumatorias.sumXY)} − {formatearEntero(sumatorias.sumX)}·
+                {formatearEntero(sumatorias.sumY)}) / ({n}·{formatearEntero(sumatorias.sumX2)} −{" "}
+                {formatearEntero(sumatorias.sumX)}²) = {coeficiente(b)}
+              </p>
               <p>a = (ΣY − b·ΣX) / n</p>
+              <p>
+                a = ({formatearEntero(sumatorias.sumY)} − {coeficiente(b)}·{formatearEntero(sumatorias.sumX)}) /{" "}
+                {n} = {coeficiente(a)}
+              </p>
             </div>
           )}
         </section>
+      </div>
+
+      {paresImpares && (
+        <section className="tarjeta">
+          <div className="tarjeta-cabecera">
+            <div>
+              <h2>Método de pares e impares</h2>
+              <p>
+                {paresImpares.par
+                  ? `n = ${n} es par: X va de 2 en 2 (${rangoX}) y ΣX = 0.`
+                  : `n = ${n} es impar: el período del medio es X = 0 y X va de 1 en 1 (${rangoX}).`}{" "}
+                Con esta ecuación se calcula la proyección.
+              </p>
+            </div>
+          </div>
+          <div className="rejilla">
+            <div className="tabla-contenedor">
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>Período</th>
+                    <th className="numero">X</th>
+                    <th className="numero">Y ({unidad})</th>
+                    <th className="numero">X²</th>
+                    <th className="numero">XY</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {calculo.historicos.map((fila) => (
+                    <tr key={fila.id}>
+                      <td>{fila.etiqueta || `Período ${fila.x}`}</td>
+                      <td className="numero fuerte">{formatearEntero(fila.xCentrada)}</td>
+                      <td className="numero">{formatearEntero(fila.unidades)}</td>
+                      <td className="numero">{formatearEntero(fila.xCentrada * fila.xCentrada)}</td>
+                      <td className="numero">{formatearEntero(new Decimal(fila.xCentrada).times(fila.unidades))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>Totales (Σ)</th>
+                    <th className="numero">0</th>
+                    <th className="numero">{formatearEntero(sumatorias.sumY)}</th>
+                    <th className="numero">{formatearEntero(paresImpares.sumX2)}</th>
+                    <th className="numero">{formatearEntero(paresImpares.sumXY)}</th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div>
+              <div className={estilos.formulas}>
+                <p>Como ΣX = 0:</p>
+                <p>
+                  b = ΣXY / ΣX² = {formatearEntero(paresImpares.sumXY)} / {formatearEntero(paresImpares.sumX2)} ={" "}
+                  {coeficiente(paresImpares.b)}
+                </p>
+                <p>
+                  a = ΣY / n = {formatearEntero(sumatorias.sumY)} / {n} = {coeficiente(paresImpares.a)}
+                </p>
+                <p>
+                  <strong>{paresImpares.ecuacion}</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div id="proyeccion">
+        {paresImpares ? (
+          <TablaProyeccion
+            proyeccion={proyeccion}
+            unidad={unidad}
+            a={paresImpares.a}
+            b={paresImpares.b}
+            usarXCentrada
+            nombrePeriodo={nombreColumna}
+            descripcion={`Se proyecta con el método de pares e impares: ${paresImpares.ecuacion}, continuando la X centrada (${proyeccion.periodos
+              .map((p) => formatearEntero(p.xCentrada))
+              .join(", ")}).`}
+          />
+        ) : (
+          <TablaProyeccion
+            proyeccion={proyeccion}
+            unidad={unidad}
+            a={a}
+            b={b}
+            usarXCentrada={centrada}
+            nombrePeriodo={nombreColumna}
+          />
+        )}
       </div>
     </>
   );

@@ -30,7 +30,10 @@ export async function calculoVigente(
     where: { escenarioId, vigente: true },
     include: INCLUIR_DETALLE,
   });
-  if (vigente?.metodo === METODO_ACTUAL) return { calculo: vigente };
+  // Al día: método actual y con la comprobación por pares e impares guardada.
+  if (vigente?.metodo === METODO_ACTUAL && vigente.ecuacionParesImpares !== null) {
+    return { calculo: vigente };
+  }
 
   const origen = vigente ? "METODO" : "CONSULTA";
   const registro = await prisma.$transaction((tx) => registrarCalculo(tx, escenarioId, origen));
@@ -45,6 +48,7 @@ export function proyeccionGuardada(calculo: CalculoGuardado): Proyeccion {
     periodos: calculo.periodos.map((p) => ({
       x: p.x,
       xCentrada: p.xCentrada,
+      etiqueta: p.etiqueta ?? undefined,
       valorExacto: new Decimal(p.valorExacto.toString()),
       unidades: new Decimal(p.unidades.toString()),
       valida: p.valida,

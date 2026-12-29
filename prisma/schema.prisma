@@ -105,9 +105,9 @@ model Calculo {
   origen          String
   /// SHA-256 de los datos de entrada: evita guardar dos veces el mismo cálculo.
   huella          String
-  /// X_CENTRADA (pares e impares, ΣX = 0) | X_CONSECUTIVA (X = 1..n, cálculos antiguos)
+  /// X_CONSECUTIVA (X = 1..n, como el Excel; el actual) | X_CENTRADA (pares e impares como principal, cálculos antiguos)
   metodo          String
-  /// Distancia entre valores de X: 1 (n impar) o 2 (n par).
+  /// Distancia entre valores de X del método principal: 1, o 2 con X_CENTRADA y n par.
   paso            Int
 
   // Copia de los datos del escenario y la empresa en el momento del cálculo.
@@ -116,7 +116,7 @@ model Calculo {
   unidadMedida    String
   moneda          String
 
-  // Sumatorias con la X del método (centrada: ΣX = 0).
+  // Sumatorias con la X del método principal.
   n               Int
   sumX            Decimal            @db.Decimal(38, 0)
   sumY            Decimal            @db.Decimal(38, 0)
@@ -135,6 +135,14 @@ model Calculo {
   periodosValidos Int
   advertencias    String[]
 
+  // Comprobación por pares e impares (X centrada, ΣX = 0). Nulos en cálculos antiguos.
+  pasoParesImpares     Int?
+  sumX2ParesImpares    Decimal? @db.Decimal(38, 0)
+  sumXYParesImpares    Decimal? @db.Decimal(38, 0)
+  aParesImpares        Decimal? @db.Decimal(65, 30)
+  bParesImpares        Decimal? @db.Decimal(65, 30)
+  ecuacionParesImpares String?
+
   createdAt       DateTime           @default(now()) @db.Timestamptz(3)
   historicos      CalculoHistorico[]
   lineas          CalculoLinea[]
@@ -152,7 +160,7 @@ model CalculoHistorico {
   calculo   Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
   /// Número de período (1..n).
   x         Int
-  /// Valor de X en la ecuación (p. ej. −2 … 2).
+  /// X en el método de pares e impares (p. ej. −2 … 2).
   xCentrada Int
   etiqueta  String?
   unidades  Int
@@ -182,10 +190,12 @@ model CalculoPeriodo {
   id          String  @id @default(cuid())
   calculoId   String
   calculo     Calculo @relation(fields: [calculoId], references: [id], onDelete: Cascade)
-  /// Número de período (n+1 … n+h).
+  /// Número de período y X de la ecuación (n+1 … n+h).
   x           Int
-  /// Valor de X en la ecuación (p. ej. 3, 4, 5 o 7, 9, 11).
+  /// X en el método de pares e impares (p. ej. 3, 4, 5 o 7, 9, 11).
   xCentrada   Int
+  /// Nombre del período: continúa los meses (Junio, Julio…) o "Período X".
+  etiqueta    String?
   valorExacto Decimal @db.Decimal(65, 30)
   unidades    Decimal @db.Decimal(38, 0)
   /// false si la proyección es negativa: no entra al total.

@@ -225,10 +225,11 @@ En la columna "Restricción", **BD** indica lo que garantiza la base de datos (i
 | `vigente` | Boolean | App: uno solo por escenario (con bloqueo de fila) | Si corresponde a los datos actuales |
 | `origen` | String | BD: valores de la tabla anterior | Qué lo generó |
 | `huella` | String | | SHA-256 de los datos de entrada y del método |
-| `metodo` | String | BD: `X_CENTRADA` o `X_CONSECUTIVA` | `X_CENTRADA`: pares e impares (ΣX = 0), el actual. `X_CONSECUTIVA`: X = 1..n, solo en cálculos antiguos |
+| `metodo` | String | BD: `X_CENTRADA` o `X_CONSECUTIVA` | `X_CONSECUTIVA`: X = 1..n, igual que el Excel (el actual). `X_CENTRADA`: pares e impares como principal, solo en cálculos antiguos |
+| `pasoParesImpares`, `sumX2ParesImpares`, `sumXYParesImpares`, `aParesImpares`, `bParesImpares`, `ecuacionParesImpares` | Int / Decimal / String, nulos en cálculos antiguos | BD: paso 1 si n es impar, 2 si es par | Comprobación por pares e impares (X centrada, ΣX = 0) |
 | `paso` | Int | BD: 1 o 2; con `X_CENTRADA`, 1 si n es impar y 2 si es par | Distancia entre valores de X |
 | `tipoPeriodo`, `horizonte`, `unidadMedida`, `moneda` | | BD: mismas reglas que en escenario y empresa | Copia de los datos del escenario y la empresa |
-| `n`, `sumX`, `sumY`, `sumX2`, `sumXY` | Int / Decimal(38,0) | BD: n ≥ 2 | Sumatorias de mínimos cuadrados (con X centrada, ΣX = 0) |
+| `n`, `sumX`, `sumY`, `sumX2`, `sumXY` | Int / Decimal(38,0) | BD: n ≥ 2 | Sumatorias de mínimos cuadrados con X = 1..n |
 | `a`, `b` | Decimal(65,30) | | Coeficientes con 30 decimales (en pantalla se muestran 4) |
 | `ecuacion`, `interpretacion` | String | | Textos tal como se mostraron |
 | `total` | Decimal(38,0) | BD: ≥ 0 | Total proyectado (solo períodos válidos) |

@@ -23,7 +23,7 @@ export const NOMBRES_ORIGEN: Record<OrigenCalculo, string> = {
   EMPRESA: "Cambio en la empresa",
   DUPLICADO: "Escenario duplicado",
   CONSULTA: "Primera consulta de resultados",
-  METODO: "Cambio al método de pares e impares",
+  METODO: "Cambio en el método de cálculo",
 };
 
 export type ResultadoRegistro =
@@ -122,6 +122,12 @@ export async function registrarCalculo(
       total: c.total.toString(),
       periodosValidos: c.periodosValidos,
       advertencias: c.advertencias,
+      pasoParesImpares: c.paresImpares.paso,
+      sumX2ParesImpares: c.paresImpares.sumX2.toString(),
+      sumXYParesImpares: c.paresImpares.sumXY.toString(),
+      aParesImpares: c.paresImpares.a.toString(),
+      bParesImpares: c.paresImpares.b.toString(),
+      ecuacionParesImpares: c.paresImpares.ecuacion,
       historicos: {
         create: c.historicos.map((h) => ({
           x: h.x,
@@ -144,6 +150,7 @@ export async function registrarCalculo(
         create: c.periodos.map((p) => ({
           x: p.x,
           xCentrada: p.xCentrada,
+          etiqueta: p.etiqueta,
           valorExacto: p.valorExacto.toString(),
           unidades: p.unidades.toString(),
           valida: p.valida,
