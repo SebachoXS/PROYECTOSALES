@@ -34,7 +34,7 @@ Las versiones se instalan **siempre de forma explícita** (`@latest` instala Nex
 | React | 19 | Interfaz |
 | TypeScript | 5.x | Lenguaje |
 | Prisma ORM | 6.x | Acceso a datos (`prisma-client-js`) |
-| SQLite | archivo `prisma/dev.db` | Base de datos local, sin servidor |
+| PostgreSQL | 16 (Docker) | Base de datos; se levanta con `docker-compose.yml` |
 | decimal.js | última 10.x | Cálculos exactos y redondeo `ROUND_HALF_UP` |
 | Zod | 3.x | Validación de formularios |
 | Vitest + vite-tsconfig-paths | última | Pruebas unitarias |
@@ -60,6 +60,9 @@ Sprints siguientes: **jose + bcryptjs** (API con JWT, Sprint 2), **Render** (des
 | HU-07 | `feature/HU-07-calculo` | Francisco |
 | HU-08 | `feature/HU-08-proyeccion` | Justin |
 | TI-00 | `feature/TI-00-sprint-review` | Francisco |
+| UI-01 (mejora de interfaz) | `feature/UI-01-interfaz-moderna` | Justin |
+| DB-01 (migración a PostgreSQL) | `feature/DB-01-postgres` | Francisco |
+| CAL-01 (cálculo igual al Excel y comprobación por pares e impares) | `feature/CAL-01-pares-impares` | Justin |
 
 ---
 
@@ -89,47 +92,63 @@ git config --global user.email "correo-de-su-github"
 3. Solo con la aprobación se integra con **Merge pull request** (sin squash, para conservar el autor de cada commit).
 4. Después de integrar, el resto del equipo actualiza su copia con `git checkout main && git pull`.
 
-La guía paso a paso de cada tarea está en [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
+La guía paso a paso de cada tarea está en [SPRINT2_EJECUCION.md](SPRINT2_EJECUCION.md) (Sprint 2). La del Sprint 1 queda en [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
 
 ---
 
 ## Instalación
 
+### Requisitos
+
+- **Git**: https://git-scm.com
+- **Node.js 20 o superior** (versión LTS): https://nodejs.org
+- **Docker Desktop**: https://www.docker.com/products/docker-desktop. No hace falta instalar PostgreSQL.
+
 ### Windows
 
-1. Copie `.env.example` como `.env`:
+1. Copie `.env.example` como `.env` y genere su propia `JWT_SECRET`:
 
    ```powershell
    Copy-Item .env.example .env
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
 
-   No es necesario instalar un servidor de base de datos.
+   Pegue el texto que imprime el segundo comando en `JWT_SECRET` dentro de `.env`. El archivo `.env` nunca se sube a GitHub.
 
-2. Instale las dependencias:
+2. Abra **Docker Desktop** y levante la base de datos PostgreSQL:
+
+   ```powershell
+   docker compose up -d
+   ```
+
+   Queda en `localhost:5434` (usuario, contraseña y base: `proyecsales`). Para detenerla: `docker compose down` (los datos se conservan en el volumen `datos-postgres`).
+
+3. Instale las dependencias:
 
    ```powershell
    npm install
    ```
 
-3. Cree la base de datos SQLite local:
+4. Cree las tablas:
 
    ```powershell
    npx prisma migrate dev
    ```
 
-4. Cargue los datos de ejemplo:
+5. Cargue los datos de ejemplo:
 
    ```powershell
    npm run db:seed
    ```
 
-5. Ejecute las pruebas:
+6. Ejecute las pruebas y la revisión de tipos:
 
    ```powershell
    npm test
+   npm run typecheck
    ```
 
-6. Inicie el servidor de desarrollo:
+7. Inicie el servidor de desarrollo:
 
    ```powershell
    npm run dev

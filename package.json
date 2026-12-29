@@ -7,13 +7,16 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
     "decimal.js": "^10.6.0",
+    "jose": "^6.3.1",
     "next": "^15.5.31",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

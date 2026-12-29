@@ -1,5 +1,5 @@
-// Valores fijos del dominio. SQLite no admite enum de Prisma, por lo que se
-// guardan como String y se validan con estas constantes.
+// Valores fijos del dominio. Se guardan como String (validados con Zod, estas
+// constantes y restricciones CHECK de la base de datos).
 
 export const TIPOS_PERIODO = [
   "SEMANAL",
@@ -13,3 +13,20 @@ export type TipoPeriodo = (typeof TIPOS_PERIODO)[number];
 export const ROLES = ["ADMINISTRADOR", "ANALISTA", "GERENTE"] as const;
 
 export type Rol = (typeof ROLES)[number];
+
+/**
+ * Unidades de medida que se ofrecen en la lista desplegable. Si la empresa
+ * usa otra, se elige "Otra…" y se escribe (se guarda como texto libre).
+ */
+export const UNIDADES_MEDIDA = [
+  "unidades",
+  "pares",
+  "cajas",
+  "paquetes",
+  "docenas",
+  "kilogramos",
+  "toneladas",
+  "litros",
+  "galones",
+  "metros",
+] as const;

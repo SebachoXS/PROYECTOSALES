@@ -1,0 +1,29 @@
+.tabla td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  vertical-align: top;
+}
+
+.tabla td:first-child {
+  padding-top: 0.85rem;
+  color: var(--texto-secundario);
+  font-weight: 600;
+}
+
+.columnaX {
+  width: 4rem;
+}
+
+.celdaNumero {
+  max-width: 12rem;
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.botonera {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
