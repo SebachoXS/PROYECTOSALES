@@ -1,8 +1,5 @@
 import type Decimal from "decimal.js";
-import { validarParaCalculo } from "@/lib/validaciones/historicos";
-import { validarParticipacion } from "@/lib/validaciones/lineas";
-import { calcularCoeficientes, ecuacionTexto } from "./minimosCuadrados";
-import { proyectar } from "./proyeccion";
+import { calcularPresupuesto } from "./calcular";
 
 export type ResumenEscenario =
   | { listo: false; motivos: string[] }
@@ -25,18 +22,14 @@ export function resumirEscenario(
   participaciones: Decimal.Value[],
   horizonte: number,
 ): ResumenEscenario {
-  const motivos = [
-    ...validarParaCalculo(unidades),
-    ...validarParticipacion(participaciones.map((participacion) => ({ participacion }))),
-  ];
-  if (motivos.length > 0) return { listo: false, motivos };
+  const resultado = calcularPresupuesto({ unidades, horizonte, participaciones });
+  if (!resultado.listo) return { listo: false, motivos: resultado.motivos.map((m) => m.mensaje) };
 
-  const { a, b } = calcularCoeficientes(unidades);
-  const proyeccion = proyectar(a, b, unidades.length, horizonte);
+  const { b, proyeccion } = resultado;
   return {
     listo: true,
     motivos: [],
-    ecuacion: ecuacionTexto(a, b),
+    ecuacion: resultado.ecuacion,
     b,
     total: proyeccion.total,
     proyectados: proyeccion.periodos.map((p) => p.unidades.toNumber()),
