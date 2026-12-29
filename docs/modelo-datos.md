@@ -20,6 +20,8 @@ erDiagram
     CALCULO ||--|{ CALCULO_HISTORICO : "usó"
     CALCULO ||--|{ CALCULO_LINEA : "usó"
     CALCULO ||--|{ CALCULO_PERIODO : "proyecta"
+    USUARIO ||--o{ USUARIO_EMPRESA : "tiene asignada"
+    EMPRESA ||--o{ USUARIO_EMPRESA : "asignada a"
 
     EMPRESA {
         string id PK
@@ -133,6 +135,10 @@ erDiagram
         string rol
         timestamptz createdAt
         timestamptz updatedAt
+    }
+    USUARIO_EMPRESA {
+        string usuarioId PK,FK
+        string empresaId PK,FK
     }
 ```
 
@@ -265,9 +271,18 @@ Copias inmutables vinculadas a un cálculo (borrado en cascada con él):
 | `id` | String | BD: clave primaria, cuid | Identificador |
 | `email` | String | BD: único | Correo de acceso |
 | `nombre` | String | BD: obligatorio | Nombre de la persona |
-| `passwordHash` | String | BD: obligatorio | Hash de la contraseña; nunca se guarda la contraseña |
-| `rol` | String | BD: `ADMINISTRADOR`, `ANALISTA` o `GERENTE` | Rol en el sistema |
+| `passwordHash` | String | BD: obligatorio | Hash bcrypt (costo 10) de la contraseña; nunca se guarda ni se devuelve la contraseña |
+| `rol` | String | BD: `ADMINISTRADOR`, `ANALISTA` o `GERENTE` | Rol en el sistema (`ADMINISTRADOR` ve todas las empresas) |
 | `createdAt` / `updatedAt` | timestamptz | Automáticos | Fechas |
+
+### UsuarioEmpresa (`usuario_empresa`)
+
+Tabla puente que asigna empresas a los usuarios con rol `ANALISTA` o `GERENTE`. El `ADMINISTRADOR` tiene acceso a todas las empresas sin necesidad de registros en esta tabla.
+
+| Campo | Tipo | Restricción | Descripción |
+|---|---|---|---|
+| `usuarioId` | String | BD: clave primaria compuesta junto con `empresaId`, clave foránea a `usuario`, borrado en cascada | Usuario asignado |
+| `empresaId` | String | BD: clave primaria compuesta junto con `usuarioId`, clave foránea a `empresa`, borrado en cascada, índice | Empresa asignada |
 
 ## Subcategorías: `parentId`
 
