@@ -92,19 +92,28 @@ git config --global user.email "correo-de-su-github"
 3. Solo con la aprobación se integra con **Merge pull request** (sin squash, para conservar el autor de cada commit).
 4. Después de integrar, el resto del equipo actualiza su copia con `git checkout main && git pull`.
 
-La guía paso a paso de cada tarea está en [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
+La guía paso a paso de cada tarea está en [SPRINT2_EJECUCION.md](SPRINT2_EJECUCION.md) (Sprint 2). La del Sprint 1 queda en [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
 
 ---
 
 ## Instalación
 
+### Requisitos
+
+- **Git**: https://git-scm.com
+- **Node.js 20 o superior** (versión LTS): https://nodejs.org
+- **Docker Desktop**: https://www.docker.com/products/docker-desktop. No hace falta instalar PostgreSQL.
+
 ### Windows
 
-1. Copie `.env.example` como `.env`:
+1. Copie `.env.example` como `.env` y genere su propia `JWT_SECRET`:
 
    ```powershell
    Copy-Item .env.example .env
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
+
+   Pegue el texto que imprime el segundo comando en `JWT_SECRET` dentro de `.env`. El archivo `.env` nunca se sube a GitHub.
 
 2. Abra **Docker Desktop** y levante la base de datos PostgreSQL:
 
@@ -132,10 +141,11 @@ La guía paso a paso de cada tarea está en [SPRINT1_EJECUCION.md](SPRINT1_EJECU
    npm run db:seed
    ```
 
-6. Ejecute las pruebas:
+6. Ejecute las pruebas y la revisión de tipos:
 
    ```powershell
    npm test
+   npm run typecheck
    ```
 
 7. Inicie el servidor de desarrollo:
