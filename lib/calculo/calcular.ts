@@ -4,6 +4,7 @@ import { validarParticipacion } from "@/lib/validaciones/lineas";
 import { calcularCoeficientes, ecuacionTexto } from "./minimosCuadrados";
 import { construirPresupuesto } from "./presupuesto";
 import { proyectar } from "./proyeccion";
+import { construirResumen } from "./resumen";
 import type {
   LineaEntrada,
   MotivoBloqueo,
@@ -36,7 +37,7 @@ export type ResultadoCalculo =
       proyeccion: Proyeccion;
       /** Solo si se pasaron lineas. */
       presupuesto?: Presupuesto;
-      /** Se llena en TI-14.1. */
+      /** Indicadores del presupuesto; solo si se pasaron lineas. */
       resumen?: Resumen;
     };
 
@@ -79,6 +80,6 @@ export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
     b,
     ecuacion: ecuacionTexto(a, b),
     proyeccion,
-    ...(entrada.lineas ? { presupuesto } : {}),
+    ...(entrada.lineas ? { presupuesto, resumen: construirResumen(presupuesto) } : {}),
   };
 }
