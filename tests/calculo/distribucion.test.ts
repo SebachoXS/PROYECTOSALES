@@ -51,14 +51,12 @@ describe("Caso 1 – Calzados Andinos", () => {
   });
 
   it("el control «Suma de líneas = total proyectado» cuadra", () => {
-    expect(p.controles).toHaveLength(1);
     expect(p.controles[0].nombre).toBe("Suma de líneas = total proyectado");
     expect(p.controles[0].cuadra).toBe(true);
     expect(p.controles[0].esperado.toNumber()).toBe(3960);
   });
 
-  it("las ventas quedan en 0 hasta TI-13.1 y no hay subcategorías", () => {
-    expect(p.totalVentas.isZero()).toBe(true);
+  it("no hay subcategorías", () => {
     expect(p.lineas.every((l) => l.subcategorias.length === 0)).toBe(true);
   });
 });

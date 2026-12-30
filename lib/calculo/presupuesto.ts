@@ -18,12 +18,14 @@ const cero = () => new Decimal(0);
 
 /**
  * Distribuye las unidades de cada período válido entre las líneas
- * (repartirConRemanente, en el orden recibido) y arma los totales y el
- * control "Suma de líneas = total proyectado".
+ * (repartirConRemanente, en el orden recibido), las valora (ventas brutas =
+ * unidades × precio) y arma los totales y los controles de cuadre:
+ * - "Suma de líneas = total proyectado" (unidades).
+ * - "Ventas por líneas = ventas por períodos": cada lado se suma por separado
+ *   (por línea y por período) para que la comprobación sea real.
  * - Un período no válido no se distribuye: sus celdas quedan en null.
  * - Si en algún período el remanente de la última línea es negativo,
  *   devuelve un motivo REMANENTE_NEGATIVO por período.
- * - Las ventas brutas quedan en 0 hasta TI-13.1.
  * Función pura.
  */
 export function construirPresupuesto(
@@ -63,23 +65,36 @@ export function construirPresupuesto(
       });
     }
 
-    let sumaPeriodo = cero();
+    let unidadesPeriodo = cero();
+    let ventasPeriodo = cero();
     detalle.forEach((linea, i) => {
       const unidades = reparto.partes[i];
-      linea.periodos.push({ x: fila.x, unidades, ventas: cero() });
+      // Unidades enteras × precio con 2 decimales: el producto es exacto, no se redondea.
+      const ventas = unidades.times(linea.precio);
+      linea.periodos.push({ x: fila.x, unidades, ventas });
       linea.totalUnidades = linea.totalUnidades.plus(unidades);
-      sumaPeriodo = sumaPeriodo.plus(unidades);
+      linea.totalVentas = linea.totalVentas.plus(ventas);
+      unidadesPeriodo = unidadesPeriodo.plus(unidades);
+      ventasPeriodo = ventasPeriodo.plus(ventas);
     });
-    totalesPorPeriodo.push({ x: fila.x, unidades: sumaPeriodo, ventas: cero() });
+    totalesPorPeriodo.push({ x: fila.x, unidades: unidadesPeriodo, ventas: ventasPeriodo });
   }
 
   const sumaLineas = detalle.reduce((total, linea) => total.plus(linea.totalUnidades), cero());
+  const ventasPorLineas = detalle.reduce((total, linea) => total.plus(linea.totalVentas), cero());
+  const ventasPorPeriodos = totalesPorPeriodo.reduce((total, celda) => total.plus(celda.ventas ?? 0), cero());
   const controles: ControlCuadre[] = [
     {
       nombre: "Suma de líneas = total proyectado",
       cuadra: sumaLineas.equals(totalProyectado),
       esperado: totalProyectado,
       obtenido: sumaLineas,
+    },
+    {
+      nombre: "Ventas por líneas = ventas por períodos",
+      cuadra: ventasPorLineas.equals(ventasPorPeriodos),
+      esperado: ventasPorPeriodos,
+      obtenido: ventasPorLineas,
     },
   ];
 
@@ -88,7 +103,7 @@ export function construirPresupuesto(
       lineas: detalle,
       totalesPorPeriodo,
       totalUnidades: sumaLineas,
-      totalVentas: cero(),
+      totalVentas: ventasPorPeriodos,
       controles,
     },
     motivos,
