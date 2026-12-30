@@ -2,7 +2,7 @@ import type Decimal from "decimal.js";
 import { validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
 import { calcularCoeficientes, ecuacionTexto } from "./minimosCuadrados";
-import { construirPresupuesto } from "./presupuesto";
+import { construirPresupuesto, validarSubcategorias } from "./presupuesto";
 import { proyectar } from "./proyeccion";
 import { construirResumen } from "./resumen";
 import type {
@@ -43,8 +43,9 @@ export type ResultadoCalculo =
 
 /**
  * Punto único de cálculo para la web y la API (PARTE B: "una sola fuente").
- * Valida (CP-11, CP-12), calcula la recta, proyecta y, si hay líneas,
- * distribuye las unidades. Bloquea si algún reparto deja remanente negativo.
+ * Valida (CP-11, CP-12 y subcategorías al 100 %, todos los motivos a la vez),
+ * calcula la recta, proyecta y, si hay líneas, distribuye las unidades (y las
+ * de sus subcategorías). Bloquea si algún reparto deja remanente negativo.
  * Función pura, sin base de datos.
  */
 export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
@@ -59,6 +60,7 @@ export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
     ...validarParticipacion(participaciones.map((participacion) => ({ participacion }))).map(
       (mensaje): MotivoBloqueo => ({ codigo: "PARTICIPACION_INVALIDA", mensaje }),
     ),
+    ...validarSubcategorias(entrada.lineas ?? []),
   ];
   if (motivos.length > 0) return { listo: false, motivos };
 

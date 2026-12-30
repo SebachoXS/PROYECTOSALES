@@ -102,6 +102,10 @@ export type Resumen = {
 
 /** Motivo por el que no se puede calcular. */
 export type MotivoBloqueo = {
-  codigo: "HISTORICOS_INVALIDOS" | "PARTICIPACION_INVALIDA" | "REMANENTE_NEGATIVO";
+  codigo:
+    | "HISTORICOS_INVALIDOS"
+    | "PARTICIPACION_INVALIDA"
+    | "SUBCATEGORIAS_INCOMPLETAS"
+    | "REMANENTE_NEGATIVO";
   mensaje: string;
 };
