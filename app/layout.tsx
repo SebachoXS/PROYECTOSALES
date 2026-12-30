@@ -75,6 +75,7 @@ export default async function RootLayout({
                 ProyecSales
               </Link>
               <Link href="/empresas">Empresas</Link>
+              <Link href="/usuarios">Usuarios</Link>
             </header>
             <main>{children}</main>
             <footer className="pie">ProyecSales · Presupuesto de ventas por mínimos cuadrados · Grupo 2</footer>

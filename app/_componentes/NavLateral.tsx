@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Avatar from "./Avatar";
-import { IconoCapas, IconoEdificio } from "./Iconos";
+import { IconoCapas, IconoEdificio, IconoUsuarios } from "./Iconos";
 
 type EmpresaMenu = { id: string; nombre: string; escenarios: number };
 
@@ -23,6 +23,13 @@ export default function NavLateral({ empresas, total }: { empresas: EmpresaMenu[
       <Link href="/actividad" className={ruta === "/actividad" ? "lateral-item activo" : "lateral-item"}>
         <IconoCapas />
         <span>Actividad</span>
+      </Link>
+      <Link
+        href="/usuarios"
+        className={ruta.startsWith("/usuarios") ? "lateral-item activo" : "lateral-item"}
+      >
+        <IconoUsuarios />
+        <span>Usuarios</span>
       </Link>
 
       {empresas.length > 0 && (
