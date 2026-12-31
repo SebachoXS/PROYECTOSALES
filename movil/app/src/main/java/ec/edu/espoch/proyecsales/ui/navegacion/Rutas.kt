@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
  * ya la incluye y B.2 pide conservar lo que genera la plantilla.
  */
 
-@Serializable data object RutaLogin : NavKey
+// El inicio de sesión no es una ruta: NavegacionApp lo muestra cuando no hay sesión,
+// así nunca queda en la pila y Atrás no puede volver a él.
 
 @Serializable data object RutaInicio : NavKey
 

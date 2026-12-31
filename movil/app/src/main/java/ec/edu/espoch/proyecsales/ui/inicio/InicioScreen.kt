@@ -25,6 +25,7 @@ import ec.edu.espoch.proyecsales.datos.api.EscenarioDto
 import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.ui.componentes.BarraSuperior
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
+import ec.edu.espoch.proyecsales.ui.tema.ErrorRojo
 import ec.edu.espoch.proyecsales.ui.tema.Primario
 import ec.edu.espoch.proyecsales.ui.tema.Superficie
 import ec.edu.espoch.proyecsales.ui.tema.TemaProyecSales
@@ -44,6 +45,8 @@ fun InicioScreen(
   onEscenario: (EscenarioDto) -> Unit,
   onCerrarSesion: () -> Unit,
   modifier: Modifier = Modifier,
+  cargandoEscenarios: Boolean = false,
+  errorEscenarios: String? = null,
 ) {
   Scaffold(
     modifier = modifier,
@@ -90,8 +93,10 @@ fun InicioScreen(
             }
             if (abierta) {
               HorizontalDivider(Modifier.padding(vertical = 10.dp))
-              if (escenarios.isEmpty()) {
-                Text("Esta empresa todavía no tiene escenarios.", color = TextoSecundario)
+              when {
+                cargandoEscenarios -> Text("Cargando escenarios…", color = TextoSecundario)
+                errorEscenarios != null -> Text(errorEscenarios, color = ErrorRojo)
+                escenarios.isEmpty() -> Text("Esta empresa todavía no tiene escenarios.", color = TextoSecundario)
               }
               escenarios.forEach { escenario ->
                 Row(
