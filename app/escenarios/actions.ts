@@ -3,6 +3,7 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
 import { registrarBitacora } from "@/lib/datos/bitacora";
 import { registrarCalculo } from "@/lib/datos/calculos";
 import { copiaEscenario } from "@/lib/datos/copias";
@@ -56,6 +57,7 @@ export async function crearEscenario(
   _estadoAnterior: EstadoFormularioEscenario,
   formData: FormData,
 ): Promise<EstadoFormularioEscenario> {
+  await exigirAccesoEmpresa(empresaId);
   const valores = leerFormulario(formData);
   const validacion = validarEscenario(valores);
   if (!validacion.ok) return { ok: false, errores: validacion.errores, valores };
@@ -92,6 +94,11 @@ export async function editarEscenario(
   _estadoAnterior: EstadoFormularioEscenario,
   formData: FormData,
 ): Promise<EstadoFormularioEscenario> {
+  const actualEmpresa = await prisma.escenario.findUnique({
+    where: { id },
+    select: { empresaId: true },
+  });
+  if (actualEmpresa) await exigirAccesoEmpresa(actualEmpresa.empresaId);
   const valores = leerFormulario(formData);
   const validacion = validarEscenario(valores);
   if (!validacion.ok) return { ok: false, errores: validacion.errores, valores };
@@ -151,6 +158,11 @@ export async function editarEscenario(
  * escenario, ventas históricas y líneas (reasignando parentId a los nuevos ids).
  */
 export async function duplicarEscenario(id: string): Promise<void> {
+  const original = await prisma.escenario.findUnique({
+    where: { id },
+    select: { empresaId: true },
+  });
+  if (original) await exigirAccesoEmpresa(original.empresaId);
   const nuevo = await prisma.$transaction(async (tx) => {
     const original = await tx.escenario.findUniqueOrThrow({
       where: { id },
@@ -220,6 +232,7 @@ export async function duplicarEscenario(id: string): Promise<void> {
 export async function eliminarEscenario(id: string): Promise<void> {
   const escenario = await prisma.escenario.findUnique({ where: { id }, select: { empresaId: true } });
   if (!escenario) redirect("/empresas");
+  await exigirAccesoEmpresa(escenario.empresaId);
   await prisma.$transaction(async (tx) => {
     const copia = await copiaEscenario(tx, id);
     if (!copia) return;
