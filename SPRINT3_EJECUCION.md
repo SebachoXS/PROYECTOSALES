@@ -60,7 +60,7 @@ Cuando el usuario diga **"ejecuta TI-XX.X"**:
     git commit -m "<mensaje del bloque>"
     git push -u origin <rama>
     ```
-11. Si el bloque dice **"Abre el PR"**, da al usuario el enlace `https://github.com/SebachoXS/PROYECTOSALES/compare/main...<rama>`, el título, el revisor y una descripción con los criterios PA cubiertos y el resultado de las pruebas. **El revisor prueba, comenta, aprueba e integra** con **Create a merge commit** (sin squash). El autor no integra su propio PR.
+11. Si el bloque dice **"Abre el PR"**, da al usuario el enlace `https://github.com/SebachoXS/PROYECTOSALES/compare/main...<rama>`, el título, el revisor y una descripción con los criterios PA cubiertos y el resultado de las pruebas. **Sebastián (Scrum Master) es quien revisa, aprueba e integra todos los PR**, también los suyos, con **Create a merge commit** (sin squash). Francisco y Justin son desarrolladores: no integran PR.
 12. **Informe final** breve en español: archivos, criterios PA, resultado de las pruebas, qué falta comprobar a mano, supuestos y este mensaje para el grupo: *"TI-XX.X terminada y subida a `<rama>`. Ya se puede hacer: <tareas que dependían de esta>"*.
 
 **Cuando el usuario diga "revisa el PR de HU-XX":** baja la rama, corre las pruebas, verifica cada criterio PA en la aplicación y entrega una lista de hallazgos. El usuario escribe los comentarios y aprueba desde su cuenta. No apruebes ni integres por él.
@@ -96,20 +96,20 @@ Cuando el usuario diga **"ejecuta TI-XX.X"**:
 
 | Ítem | Rama | Programa | Revisa e integra |
 |---|---|---|---|
-| Base | `feature/TI-00-base-sprint3` | Sebastián | Francisco |
-| HU-18 | `feature/HU-18-login-app` | Sebastián | Justin |
-| HU-19 | `feature/HU-19-resumen-app` | Sebastián | Francisco |
-| HU-20 | `feature/HU-20-detalle-app` | Sebastián | Justin |
-| HU-22 | `feature/HU-22-sin-conexion` | Sebastián | Francisco |
-| HU-21 (reserva) | `feature/HU-21-grafico-app` | Sebastián | Justin |
-| HU-09 | `feature/HU-09-grafico` | Francisco | Justin |
+| Base | `feature/TI-00-base-sprint3` | Sebastián | Sebastián |
+| HU-18 | `feature/HU-18-login-app` | Sebastián | Sebastián |
+| HU-19 | `feature/HU-19-resumen-app` | Sebastián | Sebastián |
+| HU-20 | `feature/HU-20-detalle-app` | Sebastián | Sebastián |
+| HU-22 | `feature/HU-22-sin-conexion` | Sebastián | Sebastián |
+| HU-21 (reserva) | `feature/HU-21-grafico-app` | Sebastián | Sebastián |
+| HU-09 | `feature/HU-09-grafico` | Francisco | Sebastián |
 | HU-10 | `feature/HU-10-r2` | Justin y Francisco | Sebastián |
-| HU-11 (reserva) | `feature/HU-11-coeficientes` | Francisco | Justin |
-| IT-02 | `feature/IT-02-despliegue` y `feature/IT-02-apk` | Justin | Francisco |
-| Manual de usuario | `feature/TI-00-manual-usuario` | Justin | Francisco |
+| HU-11 (reserva) | `feature/HU-11-coeficientes` | Francisco | Sebastián |
+| IT-02 | `feature/IT-02-despliegue` y `feature/IT-02-apk` | Justin | Sebastián |
+| Manual de usuario | `feature/TI-00-manual-usuario` | Justin | Sebastián |
 | Manual técnico | `feature/TI-00-manual-tecnico` | Justin | Sebastián |
 | Pruebas | `feature/TI-00-pruebas-sistema` | Francisco | Sebastián |
-| Cierre | `feature/TI-00-cierre-sprint3` | Francisco | Justin |
+| Cierre | `feature/TI-00-cierre-sprint3` | Francisco | Sebastián |
 
 | Archivos | Solo los modifica |
 |---|---|
@@ -300,15 +300,15 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 
 ### TI-00.4 – Base del Sprint 3
 - **Responsable:** Sebastián · **Rama:** `feature/TI-00-base-sprint3` · **Abre el PR**
-- **Antes de empezar:** el Pull Request de `feature/TI-00-cierre-sprint2` (TI-00.3) debe estar integrado en `main`, revisado por Francisco. Si no lo está, detente y dale al usuario el enlace.
+- **Antes de empezar:** el Pull Request de `feature/TI-00-cierre-sprint2` (TI-00.3) debe estar integrado en `main`. Si no lo está, detente y dale al usuario el enlace.
 - **Hacer:**
   1. Desde `main` actualizado, comprueba pruebas, tipos, lint y `npm run build`.
   2. Verifica que este archivo esté en la raíz (el usuario lo copia ahí antes de empezar) e inclúyelo en el commit. Cambia `CLAUDE.md` para que diga: "Antes de cualquier tarea lee `SPRINT3_EJECUCION.md` y sigue la PARTE A. Responde en español."
   3. En `.gitignore` agrega: `movil/.gradle/`, `movil/local.properties`, `movil/keystore.properties`, `movil/.kotlin/`, `*.jks`, `*.keystore`, `*.apk` y `*.aab`.
   4. README: enlace a la guía del Sprint 3 y las ramas de B.3.
-- **Dile al usuario que haga esto en GitHub** (Settings → Rules o Branches): proteger `main` para exigir un Pull Request con 1 aprobación. Si el plan del repositorio no lo permite, el acuerdo se cumple a mano.
+- **Dile al usuario que haga esto en GitHub** (Settings → Rules o Branches): proteger `main` para exigir un Pull Request antes de integrar. **Sin aprobaciones obligatorias:** GitHub no deja aprobar el PR propio y Sebastián integra también los suyos. El acuerdo es que solo Sebastián pulsa *Merge*.
 - **Commit:** `TI-00.4: base y guía de ejecución del Sprint 3`
-- **PR:** "TI-00.4: Base del Sprint 3" → **Francisco**
+- **PR:** "TI-00.4: Base del Sprint 3" → **Sebastián**
 
 ### TI-18.1 – Proyecto Android y pantallas base
 - **Responsable:** Sebastián · **Rama:** `feature/HU-18-login-app` · **Requiere:** nada; puede empezar aunque TI-00.4 siga en revisión
@@ -342,7 +342,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 - **Comprobar a mano** en el emulador, con `npm run dev`: `gerente@proyecsales.test` entra; clave incorrecta muestra el mensaje; cerrar sesión vuelve al login; con `JWT_EXPIRES_IN="5s"` temporal en `.env`, la app pide iniciar sesión de nuevo (la parte de la app de PA-16.3).
 - **Criterios:** PA-18.1, PA-18.2, PA-18.3, PA-16.3
 - **Commit:** `TI-18.2: inicio y cierre de sesión en la app con token`
-- **PR:** "HU-18: Inicio de sesión en la app" → **Justin**
+- **PR:** "HU-18: Inicio de sesión en la app" → **Sebastián**
 
 ### TI-19.1 – Empresas, escenarios y resumen en la app
 - **Responsable:** Sebastián · **Rama:** `feature/HU-19-resumen-app` · **Requiere:** HU-18 en `main` · **Abre el PR**
@@ -357,7 +357,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 - **Comprobar a mano:** el gerente ve solo Calzados Andinos; los valores de C.5 para los casos 1 y 3 son iguales a los de la pestaña Resumen de la web; contar los toques.
 - **Criterios:** PA-19.1, PA-19.2, PA-19.3 (RNF-08)
 - **Commit:** `TI-19.1: selección de empresa y escenario con el resumen del presupuesto`
-- **PR:** "HU-19: Seleccionar empresa y escenario y ver el resumen" → **Francisco**
+- **PR:** "HU-19: Seleccionar empresa y escenario y ver el resumen" → **Sebastián**
 
 ### TI-20.1 – Detalle por línea y período en la app
 - **Responsable:** Sebastián · **Rama:** `feature/HU-20-detalle-app` · **Requiere:** HU-19 en `main` · **Abre el PR**
@@ -371,7 +371,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 - **Comprobar a mano:** junio y total de los casos 1 y 3 (C.5); el total coincide con el Resumen; letra grande del sistema sin cortes.
 - **Criterios:** PA-20.1, PA-20.2, PA-20.3
 - **Commit:** `TI-20.1: detalle por línea, subcategoría y período en la app`
-- **PR:** "HU-20: Detalle por línea y período en la app" → **Justin**
+- **PR:** "HU-20: Detalle por línea y período en la app" → **Sebastián**
 
 ### TI-22.1 – Manejo de errores y falta de conexión
 - **Responsable:** Sebastián · **Rama:** `feature/HU-22-sin-conexion` · **Requiere:** HU-19 en `main` · **Abre el PR**
@@ -384,14 +384,14 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 - **Comprobar a mano (CP-15):** abrir el resumen, activar el modo avión y actualizar: aviso, fecha y último dato. Cerrar la app y abrirla sin red. Quitar el modo avión y Reintentar. Apagar el servidor local. En ningún caso la app se cierra.
 - **Criterios:** PA-22.1, PA-22.2, PA-22.3 (CP-15)
 - **Commit:** `TI-22.1: aviso sin conexión, reintento y último dato consultado`
-- **PR:** "HU-22: Manejo de errores y falta de conexión" → **Francisco**
+- **PR:** "HU-22: Manejo de errores y falta de conexión" → **Sebastián**
 
 ### TI-21.1 – Gráfico de tendencia en la app *(reserva)*
 - **Responsable:** Sebastián · **Rama:** `feature/HU-21-grafico-app` · **Requiere:** HU-10 y HU-20 en `main` · **Abre el PR**
 - **Hacer:** `ui/grafico/` con `repositorio.proyeccion(id)`, dibujado en un `Canvas` de Compose, sin librerías. Históricos, recta y proyección diferenciada, leyenda, etiquetas de los períodos, unidad, ecuación y R². Se adapta al ancho y a la pantalla horizontal. Descripción para lectores de pantalla. Si faltan `historicos`, un mensaje en lugar del gráfico. Las funciones que convierten valores a posiciones van aparte y con pruebas.
 - **Criterios:** PA-21.1, PA-21.2, PA-21.3
 - **Commit:** `TI-21.1: gráfico de tendencia en la app`
-- **PR:** "HU-21: Gráfico de tendencia en la app" → **Justin**
+- **PR:** "HU-21: Gráfico de tendencia en la app" → **Sebastián**
 
 ### TI-10.1 – Motor de R²
 - **Responsable:** Justin · **Rama:** `feature/HU-10-r2` · **Requiere:** TI-00.4 en `main`
@@ -413,7 +413,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
   - Revisarlo con los casos 1 y 2, con una proyección negativa y en una pantalla de 360 px de ancho.
 - **Criterios:** PA-09.1, PA-09.2, PA-09.3
 - **Commit:** `TI-09.1: ejes con período y unidad en el gráfico de tendencia`
-- **PR:** "HU-09: Gráfico de tendencia en la web" → **Justin**. En la descripción aclara qué existía y qué se agregó.
+- **PR:** "HU-09: Gráfico de tendencia en la web" → **Sebastián**. En la descripción aclara qué existía y qué se agregó.
 
 ### TI-02.3 – Preparar la web y la API para producción
 - **Responsable:** Justin · **Rama:** `feature/IT-02-despliegue` · **Requiere:** TI-00.4 en `main` · **Abre el PR**
@@ -454,7 +454,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
   5. Prueba la versión de producción en local: `npm run build`, `npm start` y revisar login, resultados, `/api/v1/docs` y `/api/v1/openapi.json`.
   6. `docs/despliegue.md`: pasos de TI-02.4, variables de entorno (sin valores), límites del plan gratuito y problemas comunes.
 - **Commit:** `TI-02.3: configuración de despliegue en Render y ajustes de producción`
-- **PR:** "IT-02 (parte 1): Preparar el despliegue" → **Francisco**
+- **PR:** "IT-02 (parte 1): Preparar el despliegue" → **Sebastián**
 
 ### TI-10.2 – R² en la web
 - **Responsable:** Francisco · **Rama:** `feature/HU-10-r2` · **Requiere:** TI-10.1 (subida a `feature/HU-10-r2`; no tiene PR propio) y HU-09 en `main`
@@ -512,7 +512,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 - **Comprobar a mano** con una copia del caso 1: a = 766 y b = 80 dan 1 246 / 1 326 / 1 406 y 152 958,00; al volver a calculados, 152 262,00.
 - **Criterios:** PA-11.1, PA-11.2, PA-11.3
 - **Commit:** `TI-11.2: elección de coeficientes calculados o manuales`
-- **PR:** "HU-11: Coeficientes manuales" → **Justin**
+- **PR:** "HU-11: Coeficientes manuales" → **Sebastián**
 
 ### TI-00.6 – Manual técnico
 - **Responsable:** Justin · **Rama:** `feature/TI-00-manual-tecnico` · **Requiere:** TI-02.4 · **Abre el PR**
@@ -524,7 +524,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
 - **Responsable:** Justin · **Rama:** `feature/TI-00-manual-usuario` · **Requiere:** HU-20 en `main` para empezar; HU-22 para la parte sin conexión · **Abre el PR**
 - **Hacer:** `docs/MANUAL_USUARIO.md`, en lenguaje sencillo y para quien no programa: administrador (usuarios y empresas asignadas); analista (empresa, escenario, históricos, líneas, subcategorías, resultados y resumen, y qué hacer cuando el cálculo se bloquea); gerente (instalar el APK, iniciar sesión, resumen, detalle, uso sin conexión y mensajes de error). Con los pasos numerados y el lugar marcado de cada captura, que toma el usuario. No incluyas contraseñas reales.
 - **Commit:** `TI-00.5: manual de usuario de la web y la app`
-- **PR:** "TI-00.5: Manual de usuario" → **Francisco**
+- **PR:** "TI-00.5: Manual de usuario" → **Sebastián**
 
 ### TI-02.5 – APK firmado
 - **Responsable:** Justin · **Rama:** `feature/IT-02-apk` · **Requiere:** TI-02.4 y todas las historias de la app en `main` · **Abre el PR**
@@ -537,7 +537,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
   6. **El usuario** publica `ProyecSales-1.0.0.apk` en GitHub Releases (etiqueta `v1.0.0`). Si el repositorio es privado, también en una carpeta de Drive con enlace, y el docente necesita acceso al repositorio.
 - **Criterios:** IT-02 terminado (URL públicas y APK instalable), RNF-07
 - **Commit:** `TI-02.5: APK firmado de la versión 1.0.0`
-- **PR:** "IT-02 (parte 2): Dirección pública y APK firmado" → **Francisco**
+- **PR:** "IT-02 (parte 2): Dirección pública y APK firmado" → **Sebastián**
 
 ### TI-00.7 – Pruebas del sistema y tiempos de respuesta
 - **Responsable:** Francisco, con Sebastián para el celular · **Rama:** `feature/TI-00-pruebas-sistema` · **Requiere:** TI-02.5 · **Abre el PR**
@@ -573,7 +573,7 @@ Horas: Sebastián 25, Francisco 15, Justin 17. Total 57, de las cuales 8 son de 
   - Guion de 10 minutos: Justin muestra la web publicada, la API y R²; Francisco, el gráfico web y CP-10; Sebastián, la app en el celular: inicio de sesión, resumen, detalle y modo avión. Más un plan B: capturas o un video, por si falla internet.
   - Lista de capturas para el documento y secciones "Por completar" del manual técnico cerradas.
 - **Commit:** `TI-00.8: evidencias, verificación y guion de la Review del Sprint 3`
-- **PR:** "TI-00.8: Cierre del Sprint 3" → **Justin**
+- **PR:** "TI-00.8: Cierre del Sprint 3" → **Sebastián**
 
 ---
 
