@@ -1,17 +1,14 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
-import { validarParaCalculo } from "@/lib/validaciones/historicos";
-import { validarParticipacion } from "@/lib/validaciones/lineas";
+import { calcularPresupuesto } from "./calcular";
 import { etiquetasProyectadas, NOMBRE_PERIODO_SINGULAR } from "./etiquetas";
 import {
-  calcularCoeficientes,
   calcularCoeficientesParesImpares,
   ecuacionTexto,
   interpretacion,
   pasoX,
   valorX,
 } from "./minimosCuadrados";
-import { proyectar } from "./proyeccion";
 
 /**
  * Método con que se calcula el resultado principal. Si cambia, cambia la
@@ -113,15 +110,21 @@ export function prepararCalculo(
   entrada: EntradaCalculo,
 ): { listo: false; motivos: string[] } | { listo: true; calculo: CalculoPreparado } {
   const unidades = entrada.historicos.map((h) => h.unidades);
-  const motivos = [
-    ...validarParaCalculo(unidades),
-    ...validarParticipacion(entrada.lineas.map((l) => ({ participacion: l.participacion }))),
-  ];
-  if (motivos.length > 0) return { listo: false, motivos };
+  // Una sola fuente de cálculo: valida (CP-11, CP-12, remanente) y proyecta con el motor.
+  const resultado = calcularPresupuesto({
+    unidades,
+    horizonte: entrada.horizonte,
+    lineas: entrada.lineas.map((l) => ({
+      id: String(l.orden),
+      nombre: l.nombre,
+      participacion: l.participacion,
+      precio: l.precio,
+    })),
+  });
+  if (!resultado.listo) return { listo: false, motivos: resultado.motivos.map((m) => m.mensaje) };
 
   const n = unidades.length;
-  const { sumatorias, a, b } = calcularCoeficientes(unidades);
-  const proyeccion = proyectar(a, b, n, entrada.horizonte);
+  const { sumatorias, a, b, proyeccion } = resultado;
   const centrado = calcularCoeficientesParesImpares(unidades);
   const etiquetas = etiquetasProyectadas(
     entrada.historicos.map((h) => h.etiqueta),

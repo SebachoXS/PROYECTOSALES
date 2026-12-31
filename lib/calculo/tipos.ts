@@ -39,3 +39,69 @@ export type Proyeccion = {
   total: Decimal;
   advertencias: string[];
 };
+
+// ---------------------------------------------------------------------------
+// Presupuesto (Sprint 2, PARTE C.3 de SPRINT2_EJECUCION.md)
+// ---------------------------------------------------------------------------
+
+/** Número que el motor acepta: number, texto o Decimal (incluido el de Prisma vía aDecimal). */
+export type ValorNumerico = Decimal.Value;
+
+// Supuesto: los id son texto porque la base usa cuid() (C.3 los escribe como number).
+export type SubcategoriaEntrada = {
+  id: string;
+  nombre: string;
+  participacion: ValorNumerico;
+  precio: ValorNumerico;
+};
+
+/** Línea de producto de primer nivel, en el orden en que se reparte (la última recibe el remanente). */
+export type LineaEntrada = {
+  id: string;
+  nombre: string;
+  participacion: ValorNumerico;
+  precio: ValorNumerico;
+  subcategorias?: SubcategoriaEntrada[];
+};
+
+/** Celda de un período. null = período no válido (proyección negativa): no se distribuye ni se valora. */
+export type CeldaPeriodo = { x: number; unidades: Decimal | null; ventas: Decimal | null };
+
+export type DetalleItem = {
+  id: string;
+  nombre: string;
+  participacion: Decimal;
+  precio: Decimal;
+  periodos: CeldaPeriodo[];
+  totalUnidades: Decimal;
+  totalVentas: Decimal;
+};
+
+/** Línea con su detalle; subcategorias es [] si no tiene. */
+export type DetalleLinea = DetalleItem & { subcategorias: DetalleItem[] };
+
+export type ControlCuadre = { nombre: string; cuadra: boolean; esperado: Decimal; obtenido: Decimal };
+
+export type Presupuesto = {
+  lineas: DetalleLinea[];
+  totalesPorPeriodo: CeldaPeriodo[];
+  totalUnidades: Decimal;
+  totalVentas: Decimal;
+  controles: ControlCuadre[];
+};
+
+export type Resumen = {
+  totalUnidades: Decimal;
+  totalVentas: Decimal;
+  precioPromedio: Decimal | null;
+  crecimiento: Decimal | null;
+  lineaLider: { id: string; nombre: string; ventas: Decimal } | null;
+  /** true si todos los controles cuadran. */
+  cuadra: boolean;
+};
+
+/** Motivo por el que no se puede calcular. */
+export type MotivoBloqueo = {
+  codigo: "HISTORICOS_INVALIDOS" | "PARTICIPACION_INVALIDA" | "REMANENTE_NEGATIVO";
+  mensaje: string;
+};
