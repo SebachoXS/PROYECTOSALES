@@ -41,7 +41,12 @@ class ConsultasFalsas : Consultas {
     return resumen
   }
 
-  override suspend fun presupuesto(escenarioId: String): Resultado<PresupuestoDto> = ERROR_SERVIDOR
+  var presupuesto: Resultado<PresupuestoDto> = ERROR_SERVIDOR
+
+  override suspend fun presupuesto(escenarioId: String): Resultado<PresupuestoDto> {
+    consultadas += "presupuesto:$escenarioId"
+    return presupuesto
+  }
 
   override suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto> = ERROR_SERVIDOR
 }

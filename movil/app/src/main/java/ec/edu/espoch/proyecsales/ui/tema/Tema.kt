@@ -17,6 +17,9 @@ private val EsquemaProyecSales =
     onPrimaryContainer = Primario,
     secondary = CasiNegro,
     onSecondary = Superficie,
+    // Fondo de lo elegido (por ejemplo, el período en el Detalle): azul suave, no el lila de Material.
+    secondaryContainer = PrimarioSuave,
+    onSecondaryContainer = Primario,
     background = Fondo,
     onBackground = CasiNegro,
     surface = Superficie,
