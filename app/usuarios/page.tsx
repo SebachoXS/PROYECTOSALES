@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Rol } from "@/lib/constantes";
 import { prisma } from "@/lib/prisma";
+import { exigirAdministrador } from "@/lib/auth/sesion";
 import { NOMBRES_ROL } from "@/lib/validaciones/usuario";
 import { IconoCheck, IconoLapiz, IconoUsuarios } from "@/app/_componentes/Iconos";
 import { crearUsuario } from "./actions";
@@ -21,6 +22,7 @@ export default async function UsuariosPage({
   searchParams: Promise<{ actualizado?: string }>;
 }) {
   const { actualizado } = await searchParams;
+  await exigirAdministrador();
 
   const [usuarios, empresas] = await Promise.all([
     prisma.usuario.findMany({

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { exigirSesion } from "@/lib/auth/sesion";
+import { filtroEmpresas } from "@/lib/auth/acceso";
+import { cerrarSesion } from "@/app/login/actions";
 import { IconoLogo } from "./_componentes/Iconos";
 import NavLateral from "./_componentes/NavLateral";
 import "./globals.css";
@@ -29,7 +33,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const ruta = (await headers()).get("x-ruta") ?? "";
+  const sesion = ruta.startsWith("/login") ? null : await exigirSesion();
   const empresas = await prisma.empresa.findMany({
+    where: sesion ? filtroEmpresas(sesion) : {},
     orderBy: { nombre: "asc" },
     select: { id: true, nombre: true, _count: { select: { escenarios: true } } },
   });
@@ -77,6 +84,14 @@ export default async function RootLayout({
               <Link href="/empresas">Empresas</Link>
               <Link href="/usuarios">Usuarios</Link>
             </header>
+            {sesion && (
+              <div className="barra-usuario">
+                <span>{sesion.nombre}</span>
+                <form action={cerrarSesion}>
+                  <button type="submit" className="enlace">Cerrar sesión</button>
+                </form>
+              </div>
+            )}
             <main>{children}</main>
             <footer className="pie">ProyecSales · Presupuesto de ventas por mínimos cuadrados · Grupo 2</footer>
           </div>

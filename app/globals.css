@@ -53,6 +53,67 @@
   --fuente: var(--fuente-marca), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
+.barra-usuario {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--borde);
+  color: var(--texto-secundario);
+  font-size: 14px;
+}
+
+.contenedor-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--degradado-hero);
+  padding: 24px;
+}
+
+.panel-login {
+  width: min(420px, 100%);
+  padding: 32px;
+  border-radius: 18px;
+  background: var(--superficie);
+  box-shadow: 0 24px 70px rgba(15, 18, 34, 0.28);
+}
+
+.panel-login h1,
+.panel-login p {
+  margin-top: 0;
+}
+
+.formulario-login {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.formulario-login label {
+  display: grid;
+  gap: 6px;
+  color: var(--texto-secundario);
+  font-weight: 600;
+}
+
+.formulario-login input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.aviso-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 * {
   box-sizing: border-box;
 }
