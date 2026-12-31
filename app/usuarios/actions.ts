@@ -5,8 +5,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hashContrasena } from "@/lib/auth/contrasena";
 import { exigirAdministrador } from "@/lib/auth/sesion";
+import { registrarBitacora } from "@/lib/datos/bitacora";
 import { prisma } from "@/lib/prisma";
 import {
+  NOMBRES_ROL,
   validarCrearUsuario,
   validarEditarUsuario,
   type ErroresCamposUsuario,
@@ -103,6 +105,14 @@ export async function crearUsuario(
           })),
         });
       }
+      // Nunca se anota la contraseña ni su hash.
+      await registrarBitacora(tx, {
+        accion: "CREAR",
+        entidad: "USUARIO",
+        entidadId: creado.id,
+        descripcion: `Usuario «${nombre}» (${NOMBRES_ROL[rol]}) registrado.`,
+        datos: { nombre, correo, rol, empresaIds: asignaciones },
+      });
       return null;
     });
 
@@ -157,7 +167,13 @@ export async function editarUsuario(
 
       const actual = await tx.usuario.findUnique({
         where: { id: usuarioId },
-        select: { id: true, rol: true },
+        select: {
+          id: true,
+          nombre: true,
+          email: true,
+          rol: true,
+          empresas: { select: { empresaId: true } },
+        },
       });
       if (!actual) {
         return { general: "El usuario no existe." };
@@ -203,6 +219,23 @@ export async function editarUsuario(
           data: asignaciones.map((empresaId) => ({ usuarioId, empresaId })),
         });
       }
+      // De la contraseña solo se anota si cambió, nunca su valor ni su hash.
+      await registrarBitacora(tx, {
+        accion: "EDITAR",
+        entidad: "USUARIO",
+        entidadId: usuarioId,
+        descripcion: `Usuario «${nombre}» editado${passwordHash ? " (con cambio de contraseña)" : ""}.`,
+        datos: {
+          antes: {
+            nombre: actual.nombre,
+            correo: actual.email,
+            rol: actual.rol,
+            empresaIds: actual.empresas.map((asignacion) => asignacion.empresaId),
+          },
+          despues: { nombre, correo, rol, empresaIds: asignaciones },
+          contrasenaCambiada: Boolean(passwordHash),
+        },
+      });
       return null;
     });
 

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { NOMBRES_ACCION, type AccionBitacora } from "@/lib/datos/bitacora";
 import { formatearFecha } from "@/lib/formato";
+import { NOMBRES_ROL } from "@/lib/validaciones/usuario";
+import type { Rol } from "@/lib/constantes";
 import { exigirSesion } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 import { IconoCapas } from "@/app/_componentes/Iconos";
@@ -31,6 +33,21 @@ export default async function ActividadPage() {
   // La bitácora conserva lo eliminado: solo se enlaza lo que todavía existe.
   const empresasVivas = new Set(empresas.map((e) => e.id));
   const escenariosVivos = new Set(escenarios.map((e) => e.id));
+  // Quién hizo cada cambio, y los usuarios editados (para enlazarlos).
+  const idsUsuarios = new Set<string>();
+  for (const r of registros) {
+    if (r.usuarioId) idsUsuarios.add(r.usuarioId);
+    if (r.entidad === "USUARIO") idsUsuarios.add(r.entidadId);
+  }
+  const usuarios = new Map(
+    (
+      await prisma.usuario.findMany({
+        where: { id: { in: [...idsUsuarios] } },
+        select: { id: true, nombre: true, rol: true },
+      })
+    ).map((u) => [u.id, u]),
+  );
+  const esAdministrador = sesion.rol === "ADMINISTRADOR";
 
   return (
     <>
@@ -38,8 +55,8 @@ export default async function ActividadPage() {
         <div>
           <h1>Actividad</h1>
           <p>
-            Bitácora de todos los cambios: registros, ediciones, ventas, líneas, cálculos y eliminaciones. Lo
-            eliminado queda copiado aquí.
+            Bitácora de todos los cambios, con quién los hizo: registros, ediciones, ventas, líneas, cálculos,
+            usuarios y eliminaciones. Lo eliminado queda copiado aquí.
           </p>
         </div>
         <span className="insignia">
@@ -64,6 +81,7 @@ export default async function ActividadPage() {
                 <tr>
                   <th>Fecha</th>
                   <th>Acción</th>
+                  <th>Usuario</th>
                   <th>Detalle</th>
                   <th className="acciones">
                     <span className="sr-solo">Ir</span>
@@ -73,8 +91,13 @@ export default async function ActividadPage() {
               <tbody>
                 {registros.map((r) => {
                   const accion = r.accion as AccionBitacora;
+                  const autor = r.usuarioId ? usuarios.get(r.usuarioId) : undefined;
                   const enlace =
-                    r.escenarioId && escenariosVivos.has(r.escenarioId)
+                    r.entidad === "USUARIO"
+                      ? esAdministrador && usuarios.has(r.entidadId)
+                        ? `/usuarios/${r.entidadId}/editar`
+                        : null
+                      : r.escenarioId && escenariosVivos.has(r.escenarioId)
                       ? `/escenarios/${r.escenarioId}`
                       : r.empresaId && empresasVivas.has(r.empresaId)
                         ? `/empresas/${r.empresaId}`
@@ -86,6 +109,18 @@ export default async function ActividadPage() {
                         <span className={CLASE_ACCION[accion] ?? "insignia"}>
                           {NOMBRES_ACCION[accion] ?? r.accion}
                         </span>
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {autor ? (
+                          <>
+                            {autor.nombre}
+                            <span className="ayuda" style={{ display: "block" }}>
+                              {NOMBRES_ROL[autor.rol as Rol] ?? autor.rol}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="ayuda">{r.usuarioId ? "Usuario eliminado" : "Sin registro"}</span>
+                        )}
                       </td>
                       <td>{r.descripcion}</td>
                       <td className="acciones">

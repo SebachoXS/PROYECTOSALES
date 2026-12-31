@@ -213,7 +213,7 @@ model Bitacora {
   fecha       DateTime @default(now()) @db.Timestamptz(3)
   /// CREAR | EDITAR | ELIMINAR | DUPLICAR | GUARDAR_HISTORICOS | GUARDAR_LINEAS | CALCULAR
   accion      String
-  /// EMPRESA | ESCENARIO | CALCULO
+  /// EMPRESA | ESCENARIO | CALCULO | USUARIO
   entidad     String
   entidadId   String
   empresaId   String?
@@ -221,13 +221,14 @@ model Bitacora {
   descripcion String
   /// Datos del cambio: valores anteriores y nuevos, o la copia de lo eliminado.
   datos       Json?
-  /// Quién lo hizo (se completa con la autenticación del Sprint 2).
+  /// Quién lo hizo: el usuario con sesión iniciada (null en el seed y en registros anteriores al 31/12/2026).
   usuarioId   String?
 
   @@index([fecha])
   @@index([empresaId])
   @@index([escenarioId])
   @@index([entidad, entidadId])
+  @@index([usuarioId])
   @@map("bitacora")
 }
 
