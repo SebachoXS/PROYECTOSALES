@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { validarSubcategorias } from "@/lib/calculo";
+import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
 import { formatearDecimal } from "@/lib/formato";
@@ -54,21 +55,7 @@ export default async function FichaEscenarioPage({
   const suma = participaciones.reduce((t, l) => t.plus(l.participacion), new Decimal(0));
 
   const historicosListos = validarParaCalculo(escenario.ventas.map((v) => v.unidades)).length === 0;
-  const subcategoriasListas =
-    validarSubcategorias(
-      escenario.lineas.map((l) => ({
-        id: l.id,
-        nombre: l.nombre,
-        participacion: l.participacion.toString(),
-        precio: l.precio.toString(),
-        subcategorias: l.hijos.map((h) => ({
-          id: h.id,
-          nombre: h.nombre,
-          participacion: h.participacion.toString(),
-          precio: h.precio.toString(),
-        })),
-      })),
-    ).length === 0;
+  const subcategoriasListas = validarSubcategorias(lineasEntrada(escenario.lineas)).length === 0;
   const lineasListas = validarParticipacion(participaciones).length === 0 && subcategoriasListas;
   const listo = historicosListos && lineasListas;
   const tipo = NOMBRES_TIPO_PERIODO[escenario.tipoPeriodo as TipoPeriodo] ?? escenario.tipoPeriodo;

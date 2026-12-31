@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
-import { resumirEscenario } from "@/lib/calculo/resumen";
+import { resumirEntrada } from "@/lib/calculo/resumen";
+import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { formatearEntero } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import { duplicarEscenario, eliminarEscenario } from "@/app/escenarios/actions";
@@ -38,7 +39,11 @@ export default async function FichaEmpresaPage({
         orderBy: { createdAt: "asc" },
         include: {
           ventas: { orderBy: { x: "asc" }, select: { unidades: true } },
-          lineas: { where: { parentId: null }, select: { participacion: true } },
+          lineas: {
+            where: { parentId: null },
+            orderBy: { orden: "asc" },
+            include: { hijos: { orderBy: { orden: "asc" } } },
+          },
         },
       },
     },
@@ -50,7 +55,7 @@ export default async function FichaEmpresaPage({
     return {
       e,
       unidades,
-      resumen: resumirEscenario(unidades, e.lineas.map((l) => l.participacion.toString()), e.horizonte),
+      resumen: resumirEntrada({ unidades, horizonte: e.horizonte, lineas: lineasEntrada(e.lineas) }),
     };
   });
   const listos = escenarios.filter((x) => x.resumen.listo).length;

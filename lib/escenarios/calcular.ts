@@ -2,6 +2,7 @@ import type { LineaProducto } from "@prisma/client";
 import {
   aDecimal,
   calcularPresupuesto,
+  type LineaEntrada,
   type ResultadoCalculo,
 } from "@/lib/calculo";
 import { prisma } from "@/lib/prisma";
@@ -31,7 +32,14 @@ export type ResultadoObtenerCalculo = {
   resultado: ResultadoCalculo;
 };
 
-function aEntrada(linea: Pick<LineaProducto, "id" | "nombre" | "participacion" | "precio">) {
+type LineaGuardada = Pick<LineaProducto, "id" | "nombre" | "participacion" | "precio">;
+
+/** Líneas de primer nivel con sus subcategorías → entrada del motor. */
+export function lineasEntrada(lineas: (LineaGuardada & { hijos: LineaGuardada[] })[]): LineaEntrada[] {
+  return lineas.map((l) => ({ ...aEntrada(l), subcategorias: l.hijos.map(aEntrada) }));
+}
+
+function aEntrada(linea: LineaGuardada) {
   return {
     id: linea.id,
     nombre: linea.nombre,
@@ -54,7 +62,7 @@ export async function obtenerCalculo(
   const resultado = calcularPresupuesto({
     unidades: escenario.ventas.map((v) => v.unidades),
     horizonte: escenario.horizonte,
-    lineas: escenario.lineas.map((l) => ({ ...aEntrada(l), subcategorias: l.hijos.map(aEntrada) })),
+    lineas: lineasEntrada(escenario.lineas),
   });
 
   return { escenario, resultado };

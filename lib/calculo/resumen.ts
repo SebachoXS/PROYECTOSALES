@@ -1,5 +1,5 @@
 import type Decimal from "decimal.js";
-import { calcularPresupuesto } from "./calcular";
+import { calcularPresupuesto, type EntradaCalculo } from "./calcular";
 import type { Presupuesto, Resumen } from "./tipos";
 
 /**
@@ -67,7 +67,12 @@ export function resumirEscenario(
   participaciones: Decimal.Value[],
   horizonte: number,
 ): ResumenEscenario {
-  const resultado = calcularPresupuesto({ unidades, horizonte, participaciones });
+  return resumirEntrada({ unidades, horizonte, participaciones });
+}
+
+/** Igual que resumirEscenario, pero con las líneas completas: también revisa sus subcategorías. */
+export function resumirEntrada(entrada: EntradaCalculo): ResumenEscenario {
+  const resultado = calcularPresupuesto(entrada);
   if (!resultado.listo) return { listo: false, motivos: resultado.motivos.map((m) => m.mensaje) };
 
   const { b, proyeccion } = resultado;

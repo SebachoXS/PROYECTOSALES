@@ -288,14 +288,15 @@ Tabla puente que asigna empresas a los usuarios con rol `ANALISTA` o `GERENTE`. 
 
 `parentId` (el "id_padre") relaciona una línea de producto con otra de la misma tabla. Así se representa una jerarquía sin crear una tabla nueva:
 
-- `parentId = null`: línea del nivel principal, p. ej. "Damas". En el Sprint 1 todas las líneas son de este nivel.
-- `parentId = <id de Damas>`: subcategoría de "Damas", p. ej. "Botas". Se usará en la HU-23 del Sprint 2.
+- `parentId = null`: línea del nivel principal, p. ej. "Damas".
+- `parentId = <id de Damas>`: subcategoría de "Damas", p. ej. "Botas". Se registra en la pantalla "Subcategorías" de la línea (HU-23). Solo hay dos niveles: lo valida la aplicación.
 
 En Prisma es la autorrelación `Subcategorias`: `padre` devuelve la línea superior y `hijos`, sus subcategorías.
 
 Reglas que hay que tener en cuenta:
 
-- **Supuesto:** al eliminar una línea padre se eliminan también sus subcategorías.
+- **Supuesto:** al eliminar una línea padre se eliminan también sus subcategorías. Por eso, guardar las líneas actualiza las existentes y conserva sus id en vez de borrarlas y recrearlas.
+- Si una línea tiene subcategorías, estas deben sumar 100 % y el precio de la línea no se usa.
 - Al duplicar un escenario, cada `parentId` se reasigna al id de la línea copiada; si no, la copia apuntaría al escenario original.
 - La base de datos no comprueba que padre e hijo sean del mismo escenario; debe validarlo la aplicación.
 - Por ahora, los cálculos copian solo las líneas del nivel principal.
