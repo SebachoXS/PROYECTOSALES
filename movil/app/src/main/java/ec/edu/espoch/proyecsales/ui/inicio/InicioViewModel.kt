@@ -2,10 +2,11 @@ package ec.edu.espoch.proyecsales.ui.inicio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ec.edu.espoch.proyecsales.datos.Repositorio
-import ec.edu.espoch.proyecsales.datos.Resultado
+import ec.edu.espoch.proyecsales.datos.Consultas
 import ec.edu.espoch.proyecsales.datos.api.EmpresaDto
 import ec.edu.espoch.proyecsales.datos.api.EscenarioDto
+import ec.edu.espoch.proyecsales.ui.componentes.EstadoConsulta
+import ec.edu.espoch.proyecsales.ui.componentes.aEstado
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,21 +14,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class EstadoInicio(
-  val cargando: Boolean = true,
-  val error: String? = null,
-  val empresas: List<EmpresaDto> = emptyList(),
+  val empresas: EstadoConsulta<List<EmpresaDto>> = EstadoConsulta.Cargando,
   val empresaAbiertaId: String? = null,
-  val cargandoEscenarios: Boolean = false,
-  val errorEscenarios: String? = null,
-  val escenarios: List<EscenarioDto> = emptyList(),
+  /** Escenarios de la empresa abierta; null si no hay ninguna abierta. */
+  val escenarios: EstadoConsulta<List<EscenarioDto>>? = null,
+  val actualizando: Boolean = false,
 )
 
-/**
- * Empresas y escenarios desde la API.
- * TI-18.2 los consulta para que la sesión se use de verdad (un token vencido vuelve al login).
- * TI-19.1 agrega el componente EstadoConsulta, deslizar para actualizar y sus pruebas.
- */
-class InicioViewModel(private val repositorio: Repositorio) : ViewModel() {
+/** Inicio: empresas del usuario y escenarios de la empresa abierta (HU-19). */
+class InicioViewModel(private val consultas: Consultas) : ViewModel() {
   private val _estado = MutableStateFlow(EstadoInicio())
   val estado: StateFlow<EstadoInicio> = _estado.asStateFlow()
 
@@ -35,43 +30,53 @@ class InicioViewModel(private val repositorio: Repositorio) : ViewModel() {
     cargarEmpresas()
   }
 
+  /** Primera carga y Reintentar. */
   fun cargarEmpresas() {
-    _estado.update { it.copy(cargando = true, error = null) }
+    _estado.value = EstadoInicio()
+    viewModelScope.launch { recibirEmpresas() }
+  }
+
+  /** Deslizar para actualizar: conserva lo que se ve mientras llega la respuesta. */
+  fun actualizar() {
+    if (_estado.value.actualizando) return
+    _estado.update { it.copy(actualizando = true) }
     viewModelScope.launch {
-      when (val resultado = repositorio.empresas()) {
-        is Resultado.Error -> _estado.update { it.copy(cargando = false, error = resultado.mensaje) }
-        is Resultado.Exito -> {
-          val empresas = resultado.datos
-          _estado.update { it.copy(cargando = false, empresas = empresas) }
-          // Con una sola empresa, aparece abierta (C.3).
-          empresas.singleOrNull()?.let(::abrirEmpresa)
-        }
-      }
+      recibirEmpresas()
+      _estado.update { it.copy(actualizando = false) }
     }
+  }
+
+  private suspend fun recibirEmpresas() {
+    val empresas = consultas.empresas().aEstado { it.isEmpty() }
+    val lista = (empresas as? EstadoConsulta.Contenido)?.datos.orEmpty()
+    val abierta =
+      _estado.value.empresaAbiertaId?.takeIf { id -> lista.any { it.id == id } }
+        // Con una sola empresa, aparece abierta (C.3): el resumen queda a un toque (PA-19.3).
+        ?: lista.singleOrNull()?.id
+    _estado.update { it.copy(empresas = empresas, empresaAbiertaId = abierta, escenarios = null) }
+    if (abierta != null) cargarEscenarios(abierta)
   }
 
   fun alternarEmpresa(empresa: EmpresaDto) {
     if (_estado.value.empresaAbiertaId == empresa.id) {
-      _estado.update { it.copy(empresaAbiertaId = null, escenarios = emptyList(), errorEscenarios = null) }
+      _estado.update { it.copy(empresaAbiertaId = null, escenarios = null) }
     } else {
-      abrirEmpresa(empresa)
+      _estado.update { it.copy(empresaAbiertaId = empresa.id) }
+      viewModelScope.launch { cargarEscenarios(empresa.id) }
     }
   }
 
-  private fun abrirEmpresa(empresa: EmpresaDto) {
-    _estado.update {
-      it.copy(empresaAbiertaId = empresa.id, cargandoEscenarios = true, errorEscenarios = null, escenarios = emptyList())
-    }
-    viewModelScope.launch {
-      val resultado = repositorio.escenarios(empresa.id)
-      // Si mientras tanto se abrió otra empresa, esta respuesta ya no sirve.
-      if (_estado.value.empresaAbiertaId != empresa.id) return@launch
-      _estado.update {
-        when (resultado) {
-          is Resultado.Error -> it.copy(cargandoEscenarios = false, errorEscenarios = resultado.mensaje)
-          is Resultado.Exito -> it.copy(cargandoEscenarios = false, escenarios = resultado.datos)
-        }
-      }
+  fun reintentarEscenarios() {
+    val id = _estado.value.empresaAbiertaId ?: return
+    viewModelScope.launch { cargarEscenarios(id) }
+  }
+
+  private suspend fun cargarEscenarios(empresaId: String) {
+    _estado.update { it.copy(escenarios = EstadoConsulta.Cargando) }
+    val escenarios = consultas.escenarios(empresaId).aEstado { it.isEmpty() }
+    // Si mientras tanto se abrió otra empresa, esta respuesta ya no sirve.
+    if (_estado.value.empresaAbiertaId == empresaId) {
+      _estado.update { it.copy(escenarios = escenarios) }
     }
   }
 }

@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import ec.edu.espoch.proyecsales.datos.api.ResumenDto
 import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.ui.componentes.BarraSuperior
+import ec.edu.espoch.proyecsales.ui.componentes.ContenidoConsulta
+import ec.edu.espoch.proyecsales.ui.componentes.EstadoConsulta
 import ec.edu.espoch.proyecsales.ui.componentes.Indicador
 import ec.edu.espoch.proyecsales.ui.componentes.Insignia
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
@@ -36,23 +38,45 @@ import ec.edu.espoch.proyecsales.util.formatearR2
 import ec.edu.espoch.proyecsales.util.formatearUnidades
 import ec.edu.espoch.proyecsales.util.NO_APLICA
 
-/** Resumen del presupuesto (C.3): solo muestra lo que envía la API, no calcula nada. */
+/**
+ * Resumen del presupuesto (C.3): solo muestra lo que envía la API, no calcula nada.
+ * `nombre` es el del escenario elegido, para el título mientras carga.
+ */
 @Composable
 fun ResumenScreen(
-  resumen: ResumenDto,
+  nombre: String,
+  estado: EstadoConsulta<ResumenDto>,
+  actualizando: Boolean,
+  onReintentar: () -> Unit,
+  onActualizar: () -> Unit,
   onVerDetalle: () -> Unit,
   onVerGrafico: () -> Unit,
   onAtras: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val esc = resumen.escenario
+  val escenario = (estado as? EstadoConsulta.Contenido)?.datos?.escenario
   Scaffold(
     modifier = modifier,
-    topBar = { BarraSuperior(titulo = esc.nombre, subtitulo = esc.empresa, onAtras = onAtras) },
+    topBar = { BarraSuperior(titulo = escenario?.nombre ?: nombre, subtitulo = escenario?.empresa, onAtras = onAtras) },
   ) { relleno ->
-    Column(
-      modifier =
-        Modifier.fillMaxSize().padding(relleno).verticalScroll(rememberScrollState()).padding(16.dp),
+    ContenidoConsulta(
+      estado = estado,
+      mensajeVacio = "",
+      onReintentar = onReintentar,
+      actualizando = actualizando,
+      onActualizar = onActualizar,
+      modifier = Modifier.padding(relleno),
+    ) { resumen ->
+      ContenidoResumen(resumen, onVerDetalle, onVerGrafico)
+    }
+  }
+}
+
+@Composable
+private fun ContenidoResumen(resumen: ResumenDto, onVerDetalle: () -> Unit, onVerGrafico: () -> Unit) {
+  val esc = resumen.escenario
+  Column(
+      modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Tarjeta {
@@ -109,7 +133,6 @@ fun ResumenScreen(
         Text("Ver gráfico")
       }
     }
-  }
 }
 
 /** Confiabilidad de la API (C.1) en texto y color; null si la API no la envía. */
@@ -126,8 +149,29 @@ fun confiabilidad(valor: String?): Pair<String, TipoEstado>? =
 private fun VistaResumen() {
   TemaProyecSales {
     ResumenScreen(
+      nombre = "Caso 1 - Sprint Review",
       // Con los campos de TI-10.3 para ver la confiabilidad (C.1: caso 1, R² 0,9907).
-      resumen = Ejemplo.resumenCaso1.copy(r2 = "0.9907", confiabilidad = "ALTA"),
+      estado = EstadoConsulta.Contenido(Ejemplo.resumenCaso1.copy(r2 = "0.9907", confiabilidad = "ALTA"), 0),
+      actualizando = false,
+      onReintentar = {},
+      onActualizar = {},
+      onVerDetalle = {},
+      onVerGrafico = {},
+      onAtras = {},
+    )
+  }
+}
+
+@Preview(name = "Resumen: coeficientes manuales", showSystemUi = true)
+@Composable
+private fun VistaResumenManual() {
+  TemaProyecSales {
+    ResumenScreen(
+      nombre = "Caso 1 - Sprint Review",
+      estado = EstadoConsulta.Contenido(Ejemplo.resumenCaso1.copy(tipoCoeficientes = "MANUALES"), 0),
+      actualizando = false,
+      onReintentar = {},
+      onActualizar = {},
       onVerDetalle = {},
       onVerGrafico = {},
       onAtras = {},
