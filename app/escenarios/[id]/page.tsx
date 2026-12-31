@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import { validarSubcategorias } from "@/lib/calculo";
 import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { prisma } from "@/lib/prisma";
@@ -25,6 +26,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const escenario = await prisma.escenario.findUnique({ where: { id }, select: { nombre: true } });
   return { title: escenario ? `Escenario ${escenario.nombre}` : "Escenario" };
 }
@@ -35,6 +37,7 @@ export default async function FichaEscenarioPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const escenario = await prisma.escenario.findUnique({
     where: { id },
     include: {

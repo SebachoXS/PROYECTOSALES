@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import Migas from "@/app/_componentes/Migas";
 import { formatearDecimal } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
@@ -11,13 +12,13 @@ import estilos from "../lineas.module.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Subcategorías" };
 
-// TI-16.3: esta página todavía no exige sesión; falta exigirAccesoEmpresa (HU-16).
 export default async function SubcategoriasPage({
   params,
 }: {
   params: Promise<{ id: string; lineaId: string }>;
 }) {
   const { id, lineaId } = await params;
+  await exigirAccesoEscenario(id);
   // Solo líneas de primer nivel de este escenario: una subcategoría no se divide.
   const linea = await prisma.lineaProducto.findFirst({
     where: { id: lineaId, escenarioId: id, parentId: null },

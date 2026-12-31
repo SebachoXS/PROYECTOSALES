@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import Migas from "@/app/_componentes/Migas";
 import { etiquetasProyectadas } from "@/lib/calculo/etiquetas";
 import type { TipoPeriodo } from "@/lib/constantes";
@@ -14,9 +15,9 @@ export const metadata = { title: "Resumen" };
 
 const importe = (valor: Parameters<typeof formatearDecimal>[0]) => formatearDecimal(valor, 2);
 
-// TI-16.3: esta página todavía no exige sesión; falta exigirAccesoEmpresa (HU-16).
 export default async function ResumenPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const datos = await obtenerCalculo(id);
   if (!datos) notFound();
 

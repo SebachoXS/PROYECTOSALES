@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 import Migas from "@/app/_componentes/Migas";
 import { editarEmpresa } from "../../actions";
@@ -13,6 +14,7 @@ export default async function EditarEmpresaPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await exigirAccesoEmpresa(id);
   const empresa = await prisma.empresa.findUnique({ where: { id } });
   if (!empresa) notFound();
 

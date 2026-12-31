@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import type { TipoPeriodo } from "@/lib/constantes";
 import Decimal from "decimal.js";
 import { etiquetasProyectadas, NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
@@ -38,6 +39,7 @@ export default async function ResultadosPage({
   searchParams: Promise<{ calculo?: string }>;
 }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const { calculo: calculoPedido } = await searchParams;
   const datosCalculo = await obtenerCalculo(id);
   if (!datosCalculo) notFound();

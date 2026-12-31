@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await exigirAccesoEmpresa(id);
   const empresa = await prisma.empresa.findUnique({ where: { id }, select: { nombre: true } });
   return { title: empresa?.nombre ?? "Empresa" };
 }
