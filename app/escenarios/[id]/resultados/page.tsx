@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
 import Decimal from "decimal.js";
-import { NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
+import { etiquetasProyectadas, NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
 import { DECIMALES_COEFICIENTES, rectaPorPeriodo } from "@/lib/calculo/minimosCuadrados";
+import type { MotivoBloqueo, Presupuesto } from "@/lib/calculo/tipos";
 import { NOMBRES_ORIGEN, type OrigenCalculo } from "@/lib/datos/calculos";
 import {
   calculoVigente,
@@ -12,12 +12,12 @@ import {
   proyeccionGuardada,
   type CalculoGuardado,
 } from "@/lib/datos/consultas";
+import { obtenerCalculo } from "@/lib/escenarios/calcular";
 import { formatearDecimal, formatearEntero, formatearFecha } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
-import { validarParaCalculo } from "@/lib/validaciones/historicos";
-import { validarParticipacion } from "@/lib/validaciones/lineas";
 import Migas from "@/app/_componentes/Migas";
 import GraficoTendencia from "./GraficoTendencia";
+import TablaDistribucion from "./TablaDistribucion";
 import TablaProyeccion from "./TablaProyeccion";
 import estilos from "./resultados.module.css";
 
@@ -36,23 +36,34 @@ export default async function ResultadosPage({
 }) {
   const { id } = await params;
   const { calculo: calculoPedido } = await searchParams;
-  const escenario = await prisma.escenario.findUnique({
-    where: { id },
-    include: { empresa: true, _count: { select: { calculos: true } } },
-  });
-  if (!escenario) notFound();
+  const datosCalculo = await obtenerCalculo(id);
+  if (!datosCalculo) notFound();
 
+  const { escenario, resultado } = datosCalculo;
   const { empresa } = escenario;
 
   // Un cálculo anterior (?calculo=id) o el vigente. Todo sale de la base de
   // datos: lo que se ve es exactamente lo que quedó guardado.
   let calculo: CalculoGuardado | null = null;
+  let presupuestoActual: Presupuesto | null = null;
+  let motivosBloqueo: MotivoBloqueo[] = [];
+
   if (calculoPedido) {
     calculo = await cargarCalculo(id, calculoPedido);
     if (!calculo) notFound();
-  } else {
+  } else if (resultado.listo) {
+    presupuestoActual = resultado.presupuesto ?? null;
     const vigente = await calculoVigente(id);
-    if ("calculo" in vigente) calculo = vigente.calculo;
+    if ("calculo" in vigente) {
+      calculo = vigente.calculo;
+    } else {
+      motivosBloqueo = vigente.motivos.map((mensaje) => ({
+        codigo: "HISTORICOS_INVALIDOS",
+        mensaje,
+      }));
+    }
+  } else {
+    motivosBloqueo = resultado.motivos;
   }
 
   const tipoPeriodo = calculo?.tipoPeriodo ?? escenario.tipoPeriodo;
@@ -102,18 +113,20 @@ export default async function ResultadosPage({
   );
 
   if (!calculo) {
-    // CP-12 y CP-11: se muestran todos los motivos a la vez, cada uno con su enlace.
-    const datos = await prisma.escenario.findUniqueOrThrow({
-      where: { id },
-      select: {
-        ventas: { orderBy: { x: "asc" }, select: { unidades: true } },
-        lineas: { where: { parentId: null }, select: { participacion: true } },
-      },
-    });
-    const erroresHistoricos = validarParaCalculo(datos.ventas.map((v) => v.unidades));
-    const erroresLineas = validarParticipacion(
-      datos.lineas.map((l) => ({ participacion: l.participacion.toString() })),
-    );
+    // CP-12, CP-11 y remanente negativo: se muestran todos los motivos a la vez.
+    const metaMotivo = (codigo: MotivoBloqueo["codigo"]) => {
+      if (codigo === "HISTORICOS_INVALIDOS") {
+        return {
+          etiqueta: "! Ventas históricas",
+          href: `/escenarios/${escenario.id}/historicos`,
+        };
+      }
+      return {
+        etiqueta: codigo === "REMANENTE_NEGATIVO" ? "! Reparto por línea" : "! Líneas de producto",
+        href: `/escenarios/${escenario.id}/lineas`,
+      };
+    };
+
     return (
       <>
         {encabezado}
@@ -122,31 +135,25 @@ export default async function ResultadosPage({
             <div>
               <h2>No se puede calcular todavía</h2>
               <p>
-                Corrija {erroresHistoricos.length + erroresLineas.length === 1 ? "este motivo" : "estos motivos"} para obtener la ecuación y la
+                Corrija {motivosBloqueo.length === 1 ? "este motivo" : "estos motivos"} para obtener la ecuación y la
                 proyección.
                 {totalCalculos > 0 && " Los cálculos anteriores siguen guardados en el historial."}
               </p>
             </div>
           </div>
           <ul className={estilos.motivos}>
-            {erroresHistoricos.map((error) => (
-              <li key={error}>
-                <span className="insignia insignia-error">! Ventas históricas</span>
-                <span>{error}</span>
-                <Link href={`/escenarios/${escenario.id}/historicos`} className="boton boton-secundario boton-pequeno">
-                  Corregir
-                </Link>
-              </li>
-            ))}
-            {erroresLineas.map((error) => (
-              <li key={error}>
-                <span className="insignia insignia-error">! Líneas de producto</span>
-                <span>{error}</span>
-                <Link href={`/escenarios/${escenario.id}/lineas`} className="boton boton-secundario boton-pequeno">
-                  Corregir
-                </Link>
-              </li>
-            ))}
+            {motivosBloqueo.map((motivo, indice) => {
+              const meta = metaMotivo(motivo.codigo);
+              return (
+                <li key={`${motivo.codigo}-${indice}`}>
+                  <span className="insignia insignia-error">{meta.etiqueta}</span>
+                  <span>{motivo.mensaje}</span>
+                  <Link href={meta.href} className="boton boton-secundario boton-pequeno">
+                    Corregir
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       </>
@@ -441,6 +448,17 @@ export default async function ResultadosPage({
           />
         )}
       </div>
+
+      {presupuestoActual && (
+        <TablaDistribucion
+          presupuesto={presupuestoActual}
+          unidad={unidad}
+          etiquetas={etiquetasProyectadas(
+            escenario.ventas.map((v) => v.etiqueta),
+            escenario.horizonte,
+          )}
+        />
+      )}
     </>
   );
 }
