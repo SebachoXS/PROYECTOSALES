@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { exigirSesion } from "@/lib/auth/sesion";
 import { filtroEmpresas } from "@/lib/auth/acceso";
 import { cerrarSesion } from "@/app/login/actions";
-import { IconoLogo } from "./_componentes/Iconos";
+import Avatar from "./_componentes/Avatar";
+import { IconoLogo, IconoSalir } from "./_componentes/Iconos";
 import NavLateral from "./_componentes/NavLateral";
 import "./globals.css";
 
@@ -28,18 +29,45 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+const NOMBRES_ROL: Record<string, string> = {
+  ADMINISTRADOR: "Administrador",
+  ANALISTA: "Analista",
+  GERENTE: "Gerente",
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const ruta = (await headers()).get("x-ruta") ?? "";
-  const sesion = ruta.startsWith("/login") ? null : await exigirSesion();
+
+  // El login va a pantalla completa: sin menú y sin consultar la base. Antes,
+  // sin sesión, el filtro quedaba vacío y el menú listaba todas las empresas.
+  if (ruta.startsWith("/login")) {
+    return (
+      <html lang="es" className={fuente.variable}>
+        <body className="cuerpo-acceso">{children}</body>
+      </html>
+    );
+  }
+
+  const sesion = await exigirSesion();
   const empresas = await prisma.empresa.findMany({
-    where: sesion ? filtroEmpresas(sesion) : {},
+    where: filtroEmpresas(sesion),
     orderBy: { nombre: "asc" },
-    select: { id: true, nombre: true, _count: { select: { escenarios: true } } },
+    select: {
+      id: true,
+      nombre: true,
+      _count: { select: { escenarios: true } },
+      escenarios: { select: { id: true, nombre: true } },
+    },
   });
+  // Solo escenarios de empresas a las que el usuario tiene acceso (filtroEmpresas).
+  const escenarios = empresas.flatMap((e) =>
+    e.escenarios.map((escenario) => ({ id: escenario.id, nombre: escenario.nombre, empresa: e.nombre })),
+  );
+  const esAdministrador = sesion.rol === "ADMINISTRADOR";
 
   return (
     <html lang="es" className={fuente.variable}>
@@ -57,6 +85,8 @@ export default async function RootLayout({
             </Link>
 
             <NavLateral
+              esAdministrador={esAdministrador}
+              escenarios={escenarios}
               total={empresas.length}
               empresas={empresas.slice(0, 12).map((e) => ({
                 id: e.id,
@@ -66,10 +96,21 @@ export default async function RootLayout({
             />
 
             <div className="lateral-pie">
-              <p>
-                <strong>Método:</strong> mínimos cuadrados
+              <p className="lateral-metodo">
+                <span>Método</span> Mínimos cuadrados · <b>Y = a + bX</b>
               </p>
-              <p>Y = a + bX · redondeo HALF_UP</p>
+              <div className="lateral-usuario">
+                <Avatar nombre={sesion.nombre} tamano={34} />
+                <span className="lateral-usuario-datos">
+                  <strong>{sesion.nombre}</strong>
+                  <small>{NOMBRES_ROL[sesion.rol]}</small>
+                </span>
+                <form action={cerrarSesion}>
+                  <button type="submit" className="lateral-salir" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <IconoSalir tamano={17} />
+                  </button>
+                </form>
+              </div>
             </div>
           </aside>
 
@@ -81,17 +122,16 @@ export default async function RootLayout({
                 </span>
                 ProyecSales
               </Link>
-              <Link href="/empresas">Empresas</Link>
-              <Link href="/usuarios">Usuarios</Link>
-            </header>
-            {sesion && (
-              <div className="barra-usuario">
-                <span>{sesion.nombre}</span>
+              <nav className="barra-movil-enlaces">
+                <Link href="/empresas">Empresas</Link>
+                {esAdministrador && <Link href="/usuarios">Usuarios</Link>}
                 <form action={cerrarSesion}>
-                  <button type="submit" className="enlace">Cerrar sesión</button>
+                  <button type="submit" className="lateral-salir" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <IconoSalir tamano={17} />
+                  </button>
                 </form>
-              </div>
-            )}
+              </nav>
+            </header>
             <main>{children}</main>
             <footer className="pie">ProyecSales · Presupuesto de ventas por mínimos cuadrados · Grupo 2</footer>
           </div>

@@ -20,6 +20,21 @@ function Svg({ tamano = 18, className, children }: Props & { children: React.Rea
   );
 }
 
+export const IconoCandado = (p: Props) => (
+  <Svg {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </Svg>
+);
+
+export const IconoSalir = (p: Props) => (
+  <Svg {...p}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="M16 17l5-5-5-5" />
+    <path d="M21 12H9" />
+  </Svg>
+);
+
 export const IconoLogo = (p: Props) => (
   <Svg {...p}>
     <path d="M3 20h18" />
