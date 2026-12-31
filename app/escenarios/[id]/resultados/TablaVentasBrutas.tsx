@@ -1,5 +1,7 @@
-import type { Presupuesto } from "@/lib/calculo/tipos";
+import { Fragment } from "react";
+import type { DetalleItem, Presupuesto } from "@/lib/calculo/tipos";
 import { formatearDecimal } from "@/lib/formato";
+import estilos from "./resultados.module.css";
 
 type Props = {
   presupuesto: Presupuesto;
@@ -24,6 +26,8 @@ export default function TablaVentasBrutas({ presupuesto, moneda, etiquetas }: Pr
           <p>
             Importes en {moneda}: unidades de cada línea × su precio. Los períodos no válidos muestran «—» y no
             entran al total.
+            {presupuesto.lineas.some((l) => l.subcategorias.length > 0) &&
+              " Una línea con subcategorías suma las ventas de estas; su propio precio no se usa."}
           </p>
         </div>
         {control && (
@@ -56,16 +60,12 @@ export default function TablaVentasBrutas({ presupuesto, moneda, etiquetas }: Pr
           </thead>
           <tbody>
             {presupuesto.lineas.map((linea) => (
-              <tr key={linea.id}>
-                <td className="fuerte">{linea.nombre}</td>
-                <td className="numero">{importe(linea.precio)}</td>
-                {linea.periodos.map((celda) => (
-                  <td key={celda.x} className="numero">
-                    {importe(celda.ventas)}
-                  </td>
+              <Fragment key={linea.id}>
+                <Fila item={linea} sinPrecio={linea.subcategorias.length > 0} />
+                {linea.subcategorias.map((sub) => (
+                  <Fila key={sub.id} item={sub} hija />
                 ))}
-                <td className="numero fuerte">{importe(linea.totalVentas)}</td>
-              </tr>
+              </Fragment>
             ))}
           </tbody>
           <tfoot>
@@ -82,5 +82,21 @@ export default function TablaVentasBrutas({ presupuesto, moneda, etiquetas }: Pr
         </table>
       </div>
     </section>
+  );
+}
+
+/** Fila de una línea o, con sangría, de una subcategoría. */
+function Fila({ item, hija = false, sinPrecio = false }: { item: DetalleItem; hija?: boolean; sinPrecio?: boolean }) {
+  return (
+    <tr className={hija ? estilos.filaHija : undefined}>
+      <td className={hija ? undefined : "fuerte"}>{item.nombre}</td>
+      <td className="numero">{sinPrecio ? "—" : importe(item.precio)}</td>
+      {item.periodos.map((celda) => (
+        <td key={celda.x} className="numero">
+          {importe(celda.ventas)}
+        </td>
+      ))}
+      <td className={hija ? "numero" : "numero fuerte"}>{importe(item.totalVentas)}</td>
+    </tr>
   );
 }

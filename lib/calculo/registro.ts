@@ -32,7 +32,17 @@ export type EntradaCalculo = {
   /** Ventas en orden de X (1..n). */
   historicos: { x: number; etiqueta: string | null; unidades: number }[];
   /** Líneas del nivel principal en orden. */
-  lineas: { orden: number; nombre: string; participacion: Decimal.Value; precio: Decimal.Value }[];
+  lineas: {
+    orden: number;
+    nombre: string;
+    participacion: Decimal.Value;
+    precio: Decimal.Value;
+    /**
+     * Solo para validar. Supuesto: no entran en la huella ni se copian en el
+     * cálculo guardado, porque no cambian la ecuación ni la proyección.
+     */
+    subcategorias?: { nombre: string; participacion: Decimal.Value; precio: Decimal.Value }[];
+  }[];
 };
 
 /** Cálculo listo para guardar: entradas copiadas y todos los resultados. */
@@ -119,6 +129,7 @@ export function prepararCalculo(
       nombre: l.nombre,
       participacion: l.participacion,
       precio: l.precio,
+      subcategorias: l.subcategorias?.map((s, i) => ({ id: `${l.orden}.${i + 1}`, ...s })),
     })),
   });
   if (!resultado.listo) return { listo: false, motivos: resultado.motivos.map((m) => m.mensaje) };

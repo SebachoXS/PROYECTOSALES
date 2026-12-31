@@ -65,6 +65,45 @@ function normalizar(nombre: string): string {
   return nombre.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+/** Caso 3: el caso 1 con subcategorías en Damas (HU-23), como otro escenario de Calzados Andinos. */
+async function crearCaso3(empresaId: string) {
+  const [caso1] = CASOS;
+  const nombre = "Caso 3 – Subcategorías";
+  const subcategorias = [
+    { nombre: "Botas", participacion: "30", precio: "55.00" },
+    { nombre: "Casual", participacion: "50", precio: "35.00" },
+    { nombre: "Sandalias", participacion: "20", precio: "25.00" },
+  ];
+  await prisma.$transaction(async (tx) => {
+    const escenario = await tx.escenario.create({
+      data: {
+        empresaId,
+        nombre,
+        tipoPeriodo: caso1.tipoPeriodo,
+        horizonte: caso1.horizonte,
+        ventas: { create: caso1.historicos.map((h, i) => ({ x: i + 1, ...h })) },
+        lineas: { create: caso1.lineas.map((l, i) => ({ ...l, orden: i + 1 })) },
+      },
+      include: { lineas: true },
+    });
+    const damas = escenario.lineas.find((l) => l.nombre === "Damas")!;
+    await tx.lineaProducto.createMany({
+      data: subcategorias.map((s, i) => ({ ...s, orden: i + 1, escenarioId: escenario.id, parentId: damas.id })),
+    });
+    await registrarBitacora(tx, {
+      accion: "CREAR",
+      entidad: "ESCENARIO",
+      entidadId: escenario.id,
+      empresaId,
+      escenarioId: escenario.id,
+      descripcion: `Escenario «${nombre}» cargado con los datos de ejemplo.`,
+      datos: { ...caso1, nombre, subcategorias: { Damas: subcategorias } },
+    });
+    await registrarCalculo(tx, escenario.id, "INICIAL");
+  });
+  console.log(`Cargado: ${nombre}`);
+}
+
 async function main() {
   const seedPassword = process.env.SEED_PASSWORD;
   if (!seedPassword) {
@@ -125,6 +164,7 @@ async function main() {
   }
 
   const idCalzados = empresaIdsPorNombre.get(normalizar("Calzados Andinos"));
+  if (idCalzados) await crearCaso3(idCalzados);
   const todasEmpresas = Array.from(empresaIdsPorNombre.values());
   if (!idCalzados) {
     throw new Error("No se encontró el id de la empresa «Calzados Andinos».");

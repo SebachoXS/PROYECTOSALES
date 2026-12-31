@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import Migas from "@/app/_componentes/Migas";
+import { guardarLineas } from "./actions";
+import { filaEditable } from "./filas";
 import TablaLineas from "./TablaLineas";
 import estilos from "./lineas.module.css";
 
@@ -18,7 +20,11 @@ export default async function LineasPage({
     where: { id },
     include: {
       empresa: true,
-      lineas: { where: { parentId: null }, orderBy: { orden: "asc" } },
+      lineas: {
+        where: { parentId: null },
+        orderBy: { orden: "asc" },
+        include: { _count: { select: { hijos: true } } },
+      },
     },
   });
   if (!escenario) notFound();
@@ -51,15 +57,14 @@ export default async function LineasPage({
 
       <section className="tarjeta">
         <TablaLineas
-          escenarioId={escenario.id}
-          filasIniciales={escenario.lineas.map((l) => ({
-            nombre: l.nombre,
-            // Decimal de Prisma → texto con coma decimal para editar.
-            participacion: l.participacion.toFixed().replace(".", ","),
-            precio: l.precio.toFixed(2).replace(".", ","),
-          }))}
+          tipo="linea"
+          guardarFilas={guardarLineas.bind(null, escenario.id)}
+          rutaSubcategorias={`/escenarios/${escenario.id}/lineas`}
+          filasIniciales={escenario.lineas.map((l) => ({ ...filaEditable(l), subcategorias: l._count.hijos }))}
         />
-        <p className={estilos.nota}>La última línea recibe el remanente al distribuir (Sprint 2).</p>
+        <p className={estilos.nota}>
+          La última línea recibe el remanente al distribuir. Con subcategorías, el precio de la categoría no se usa.
+        </p>
       </section>
     </>
   );

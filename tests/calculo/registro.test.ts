@@ -132,3 +132,36 @@ describe("huellaEntrada", () => {
     ).not.toBe(base);
   });
 });
+
+describe("subcategorías en el cálculo guardado (HU-23)", () => {
+  const conSubcategorias = (participaciones: string[]): EntradaCalculo => ({
+    ...caso1,
+    lineas: caso1.lineas.map((l) =>
+      l.nombre === "Damas"
+        ? {
+            ...l,
+            subcategorias: participaciones.map((participacion, i) => ({
+              nombre: `Sub ${i + 1}`,
+              participacion,
+              precio: "10",
+            })),
+          }
+        : l,
+    ),
+  });
+
+  it("se bloquea si no suman 100 %", () => {
+    const r = prepararCalculo(conSubcategorias(["30", "65"]));
+    expect(r).toEqual({
+      listo: false,
+      motivos: ["Las subcategorías de «Damas» suman 95 % y deben sumar exactamente 100 %."],
+    });
+  });
+
+  it("si suman 100 % no cambian la proyección ni la huella", () => {
+    const r = prepararCalculo(conSubcategorias(["30", "70"]));
+    if (!r.listo) throw new Error("debía estar listo");
+    expect(r.calculo.total.toString()).toBe("3960");
+    expect(r.calculo.huella).toBe(huellaEntrada(caso1));
+  });
+});
