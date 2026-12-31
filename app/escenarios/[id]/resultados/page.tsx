@@ -231,6 +231,7 @@ export default async function ResultadosPage({
           }))}
           proyectados={proyeccion.periodos.map((p) => ({
             x: p.x,
+            etiqueta: p.etiqueta || `Período ${p.x}`,
             recta: p.valorExacto.toNumber(),
             unidades: p.unidades.toNumber(),
             valida: p.valida,
@@ -238,6 +239,7 @@ export default async function ResultadosPage({
           a={Number(recta.a.toString())}
           b={Number(recta.b.toString())}
           unidad={unidad}
+          periodo={periodo}
         />
       </section>
 
