@@ -85,7 +85,12 @@
 | CP-12 Menos de 5 períodos | 422 con "Se necesitan al menos 5 períodos históricos; hay 4." (junto con CP-11, los dos a la vez) | Cumplido |
 | CP-13 Sin token | 401 `NO_AUTENTICADO` "Token requerido" | Cumplido |
 | CP-14 Empresa no asignada | 403 `SIN_ACCESO` "No tiene acceso a esta empresa" (gerente con Empresa Trimestral) | Cumplido |
-| CP-04, CP-05, CP-08, CP-09 | **Por completar.** El plan pide estos casos, pero su texto está en el documento del proyecto y no en el repositorio. | Pendiente |
+| CP-04 Distribución del caso 1 | Junio: Damas / Caballeros / Niños = 558 / 434 / 248; totales 1 782 / 1 386 / 792 (API y pantalla, 30/12) | Cumplido |
+| CP-05 Ventas brutas del caso 1 | Total 152 262,00 USD (API y pantalla, 30/12) | Cumplido |
+| CP-08 Distribución del caso 2 | X = 7: A / B / C / D = 118 / 89 / 59 / 30 (suman 296; dan las ventas de 3 539,50 verificadas el 30/12) | Cumplido |
+| CP-09 Ventas brutas del caso 2 | Total 15 210,50 USD (API y pantalla, 30/12) | Cumplido |
+
+Los valores esperados de CP-04, CP-05, CP-08 y CP-09 salen de la tabla de TI-00.7 en `SPRINT3_EJECUCION.md`; los obtenidos, de la verificación del 30/12.
 
 ---
 
@@ -165,7 +170,7 @@ Instalación limpia de `main` (`a82aa02`), 30/12/2026: **158 pruebas en 20 archi
 5. **El analista que crea una empresa queda asignado a ella** automáticamente (C.4).
 6. **Precio de una línea con subcategorías:** no se usa; sus ventas son la suma de las de sus subcategorías.
 7. **Período con proyección negativa:** no se distribuye ni se valora; muestra "—" y no entra en los totales.
-8. **Acceso denegado en la web:** hoy muestra la página de error general. Funciona, pero una página "No tiene acceso a esta empresa" sería más clara.
+8. **Acceso denegado en la web:** mostraba la página de error general (HTTP 500). Corregido el 31/12 en `feature/TI-00-base-sprint3`: ahora lleva a `/sin-acceso`, que explica el motivo sin revelar el nombre de la empresa.
 
 ---
 

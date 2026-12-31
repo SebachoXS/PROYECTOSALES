@@ -7,6 +7,9 @@ import { prisma } from "@/lib/prisma";
 
 export const COOKIE_SESION = "sesion";
 
+/** Página que explica por qué se negó el acceso, en lugar del error general (500). */
+export const RUTA_SIN_ACCESO = "/sin-acceso";
+
 export async function exigirSesion(): Promise<UsuarioSesion> {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_SESION)?.value;
@@ -51,7 +54,7 @@ export async function exigirAdministrador(): Promise<UsuarioSesion> {
   const usuario = await exigirSesion();
 
   if (usuario.rol !== "ADMINISTRADOR") {
-    throw new Error("Solo un administrador puede realizar esta acción.");
+    redirect(RUTA_SIN_ACCESO);
   }
 
   return usuario;
@@ -63,7 +66,7 @@ export async function exigirAccesoEmpresa(
   const usuario = await exigirSesion();
 
   if (!puedeVerEmpresa(usuario, empresaId)) {
-    throw new Error("No tiene acceso a esta empresa.");
+    redirect(RUTA_SIN_ACCESO);
   }
 
   return usuario;
