@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtroEmpresas, puedeVerEmpresa, type UsuarioSesion } from "@/lib/auth/acceso";
+import { filtroBitacora, filtroEmpresas, puedeVerEmpresa, type UsuarioSesion } from "@/lib/auth/acceso";
 import { hashContrasena, verificarContrasena } from "@/lib/auth/contrasena";
 
 const admin: UsuarioSesion = {
@@ -50,6 +50,12 @@ describe("acceso por rol y empresas asignadas", () => {
     const sinEmpresas: UsuarioSesion = { ...gerente, empresaIds: [] };
     expect(puedeVerEmpresa(sinEmpresas, "emp-andinos")).toBe(false);
     expect(filtroEmpresas(sinEmpresas)).toEqual({ id: { in: [] } });
+  });
+
+  it("la bitácora se limita a las empresas asignadas, salvo para el administrador", () => {
+    expect(filtroBitacora(admin)).toEqual({});
+    expect(filtroBitacora(gerente)).toEqual({ empresaId: { in: ["emp-andinos"] } });
+    expect(filtroBitacora({ ...analista, empresaIds: [] })).toEqual({ empresaId: { in: [] } });
   });
 });
 

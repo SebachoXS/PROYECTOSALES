@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { filtroBitacora, filtroEmpresas } from "@/lib/auth/acceso";
+import { exigirSesion } from "@/lib/auth/sesion";
 import { NOMBRES_ACCION, type AccionBitacora } from "@/lib/datos/bitacora";
 import { formatearFecha } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
@@ -17,11 +19,14 @@ const CLASE_ACCION: Partial<Record<AccionBitacora, string>> = {
 };
 
 export default async function ActividadPage() {
+  const usuario = await exigirSesion();
+  const where = filtroBitacora(usuario);
+  const empresa = filtroEmpresas(usuario);
   const [registros, total, empresas, escenarios] = await Promise.all([
-    prisma.bitacora.findMany({ orderBy: { fecha: "desc" }, take: LIMITE }),
-    prisma.bitacora.count(),
-    prisma.empresa.findMany({ select: { id: true } }),
-    prisma.escenario.findMany({ select: { id: true } }),
+    prisma.bitacora.findMany({ where, orderBy: { fecha: "desc" }, take: LIMITE }),
+    prisma.bitacora.count({ where }),
+    prisma.empresa.findMany({ where: empresa, select: { id: true } }),
+    prisma.escenario.findMany({ where: { empresa }, select: { id: true } }),
   ]);
   // La bitácora conserva lo eliminado: solo se enlaza lo que todavía existe.
   const empresasVivas = new Set(empresas.map((e) => e.id));

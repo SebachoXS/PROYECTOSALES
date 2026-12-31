@@ -26,3 +26,15 @@ export function filtroEmpresas(usuario: UsuarioSesion): Prisma.EmpresaWhereInput
   }
   return { id: { in: usuario.empresaIds } };
 }
+
+/**
+ * Filtro `where` de la bitácora: solo los registros de las empresas visibles.
+ * Los registros sin empresa y los de empresas eliminadas (su asignación se
+ * borra con ellas) quedan solo para el administrador.
+ */
+export function filtroBitacora(usuario: UsuarioSesion): Prisma.BitacoraWhereInput {
+  if (usuario.rol === "ADMINISTRADOR") {
+    return {};
+  }
+  return { empresaId: { in: usuario.empresaIds } };
+}
