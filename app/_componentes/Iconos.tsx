@@ -123,3 +123,12 @@ export const IconoCerrar = (p: Props) => (
     <path d="M18 6L6 18M6 6l12 12" />
   </Svg>
 );
+
+export const IconoUsuarios = (p: Props) => (
+  <Svg {...p}>
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3 20a6 6 0 0112 0" />
+    <circle cx="17" cy="9" r="2.2" />
+    <path d="M15.5 20a4.5 4.5 0 015.5-4.3" />
+  </Svg>
+);
