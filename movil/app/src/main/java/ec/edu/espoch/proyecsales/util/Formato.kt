@@ -2,6 +2,9 @@ package ec.edu.espoch.proyecsales.util
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /*
  * Formato de números igual al de la web (lib/formato.ts): coma decimal, espacio fino
@@ -67,3 +70,9 @@ fun formatearR2(valor: BigDecimal?): String =
 /** Nombre de un período proyectado: la etiqueta de la API ("Junio") o "Período 7" si falta (C.2). */
 fun nombrePeriodo(x: Int, etiqueta: String?): String =
   etiqueta?.takeIf { it.isNotBlank() } ?: "Período $x"
+
+private val FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm")
+
+/** "05/01/2027, 18:30" en la zona del teléfono (aviso de datos guardados, HU-22). */
+fun formatearFechaHora(milisegundos: Long, zona: ZoneId = ZoneId.systemDefault()): String =
+  FECHA_HORA.format(Instant.ofEpochMilli(milisegundos).atZone(zona))
