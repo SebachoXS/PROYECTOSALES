@@ -2,6 +2,7 @@ import { DECIMALES_COEFICIENTES } from "@/lib/calculo/minimosCuadrados";
 import type Decimal from "decimal.js";
 import type { ResultadoObtenerCalculo } from "@/lib/escenarios/calcular";
 import { interpretacion } from "@/lib/calculo";
+import { NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
 
 function textoDecimal(valor: Decimal, decimales = 2): string {
   return valor.toFixed(decimales);
@@ -37,7 +38,8 @@ export function serializarProyeccion(calculo: ResultadoObtenerCalculo) {
       resultado.a,
       resultado.b,
       calculo.escenario.empresa.unidadMedida,
-      calculo.escenario.tipoPeriodo,
+      // Igual que la web: "mes", "trimestre"…, no el valor interno (MENSUAL).
+      NOMBRE_PERIODO_SINGULAR[calculo.escenario.tipoPeriodo] ?? "período",
     ),
     r2: null,
     periodos: resultado.proyeccion.periodos.map((periodo) => ({

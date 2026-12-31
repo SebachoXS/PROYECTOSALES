@@ -3,6 +3,7 @@ import { calcularPresupuesto } from "@/lib/calculo";
 import type { ResultadoObtenerCalculo } from "@/lib/escenarios/calcular";
 import {
   serializarPresupuesto,
+  serializarProyeccion,
   serializarResumen,
 } from "@/lib/api/serializar";
 import { CASO_1, CASO_2 } from "./casos";
@@ -47,5 +48,11 @@ describe("serializar", () => {
     expect(presupuesto?.totalVentas).toBe("15210.50");
     expect(resumen?.precioPromedio).toBe("11.98");
     expect(resumen?.crecimiento).toBe("14.87");
+  });
+
+  it("la interpretación nombra el período en español, no el valor interno", () => {
+    const proyeccion = serializarProyeccion(crearCalculo(CASO_1));
+
+    expect(proyeccion?.interpretacion).toBe("Cada año se venden en promedio 80 pares más");
   });
 });
