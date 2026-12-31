@@ -70,4 +70,11 @@ class FormatoTest {
     assertEquals("Período 7", nombrePeriodo(7, null))
     assertEquals("Período 8", nombrePeriodo(8, " "))
   }
+
+  @Test
+  fun fechaYHoraDelAvisoSinConexion() {
+    // 05/01/2027 23:30 UTC = 18:30 en Ecuador (UTC-5).
+    val milisegundos = java.time.Instant.parse("2027-01-05T23:30:00Z").toEpochMilli()
+    assertEquals("05/01/2027, 18:30", formatearFechaHora(milisegundos, java.time.ZoneId.of("America/Guayaquil")))
+  }
 }

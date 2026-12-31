@@ -98,7 +98,8 @@ class DetalleViewModel(private val consultas: Consultas, private val escenarioId
   val estado: StateFlow<EstadoConsulta<VistaDetalle>> =
     combine(presupuesto, periodoX) { consulta, x ->
         when (consulta) {
-          is EstadoConsulta.Contenido -> EstadoConsulta.Contenido(vistaDetalle(consulta.datos, x), consulta.consultadoEn)
+          is EstadoConsulta.Contenido ->
+            EstadoConsulta.Contenido(vistaDetalle(consulta.datos, x), consulta.consultadoEn, consulta.avisoCache)
           is EstadoConsulta.Error -> consulta
           EstadoConsulta.Cargando -> EstadoConsulta.Cargando
           EstadoConsulta.Vacio -> EstadoConsulta.Vacio

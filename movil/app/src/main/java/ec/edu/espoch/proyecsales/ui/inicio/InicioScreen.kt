@@ -31,6 +31,8 @@ import ec.edu.espoch.proyecsales.ui.componentes.BarraSuperior
 import ec.edu.espoch.proyecsales.ui.componentes.ContenidoConsulta
 import ec.edu.espoch.proyecsales.ui.componentes.EstadoConsulta
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
+import ec.edu.espoch.proyecsales.ui.componentes.textoAvisoCache
+import ec.edu.espoch.proyecsales.ui.tema.Aviso
 import ec.edu.espoch.proyecsales.ui.tema.ErrorRojo
 import ec.edu.espoch.proyecsales.ui.tema.Primario
 import ec.edu.espoch.proyecsales.ui.tema.Superficie
@@ -85,6 +87,8 @@ fun InicioScreen(
           TarjetaEmpresa(
             empresa = empresa,
             escenarios = if (abierta) estado.escenarios else null,
+            // Si las empresas ya muestran el aviso arriba, no se repite dentro de la tarjeta.
+            avisoArriba = (estado.empresas as? EstadoConsulta.Contenido)?.avisoCache != null,
             onEmpresa = { onEmpresa(empresa) },
             onEscenario = onEscenario,
             onReintentarEscenarios = onReintentarEscenarios,
@@ -99,6 +103,7 @@ fun InicioScreen(
 private fun TarjetaEmpresa(
   empresa: EmpresaDto,
   escenarios: EstadoConsulta<List<EscenarioDto>>?,
+  avisoArriba: Boolean,
   onEmpresa: () -> Unit,
   onEscenario: (EscenarioDto) -> Unit,
   onReintentarEscenarios: () -> Unit,
@@ -133,7 +138,12 @@ private fun TarjetaEmpresa(
               Text(escenarios.error.mensaje, color = ErrorRojo, modifier = Modifier.weight(1f))
               TextButton(onClick = onReintentarEscenarios) { Text("Reintentar") }
             }
-          is EstadoConsulta.Contenido -> escenarios.datos.forEach { FilaEscenario(it, onEscenario) }
+          is EstadoConsulta.Contenido -> {
+            escenarios.avisoCache?.takeUnless { avisoArriba }?.let {
+              Text(textoAvisoCache(it, escenarios.consultadoEn), color = Aviso, style = MaterialTheme.typography.bodySmall)
+            }
+            escenarios.datos.forEach { FilaEscenario(it, onEscenario) }
+          }
         }
       }
     }

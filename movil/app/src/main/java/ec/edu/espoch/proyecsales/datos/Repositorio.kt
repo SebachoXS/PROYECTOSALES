@@ -13,6 +13,8 @@ import ec.edu.espoch.proyecsales.datos.api.ProyeccionDto
 import ec.edu.espoch.proyecsales.datos.api.ResumenDto
 import ec.edu.espoch.proyecsales.datos.api.TokenActual
 import ec.edu.espoch.proyecsales.datos.api.UsuarioDto
+import ec.edu.espoch.proyecsales.datos.cache.ConsultaGuardada
+import ec.edu.espoch.proyecsales.datos.cache.ConsultaGuardadaDao
 import ec.edu.espoch.proyecsales.datos.sesion.AlmacenSesion
 import ec.edu.espoch.proyecsales.datos.sesion.SesionGuardada
 import java.io.IOException
@@ -49,6 +51,7 @@ class Repositorio(
   private val api: ApiProyecSales,
   private val almacen: AlmacenSesion,
   private val token: TokenActual,
+  private val cache: ConsultaGuardadaDao,
   private val reloj: () -> Long = System::currentTimeMillis,
   private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : Consultas {
@@ -57,10 +60,14 @@ class Repositorio(
   /** Avisa cuando la API rechaza el token (401 de sesión): la app vuelve al inicio de sesión. */
   val sesionExpirada: SharedFlow<Unit> = _sesionExpirada.asSharedFlow()
 
+  /** Usuario de la sesión: separa las copias guardadas de cada usuario. */
+  @Volatile private var usuarioId: String? = null
+
   /** Sesión guardada al abrir la app. Con ella se entra directo a Inicio. */
   suspend fun sesionGuardada(): UsuarioDto? {
     val sesion = almacen.leer() ?: return null
     token.valor = sesion.token
+    usuarioId = sesion.usuario.id
     return sesion.usuario
   }
 
@@ -73,13 +80,24 @@ class Repositorio(
         val respuesta = resultado.datos
         almacen.guardar(SesionGuardada(respuesta.token, respuesta.usuario))
         token.valor = respuesta.token
+        usuarioId = respuesta.usuario.id
+        // Si antes había entrado otro usuario en este teléfono, sus copias se borran.
+        cache.borrarExcepto(prefijo(respuesta.usuario.id))
         Resultado.Exito(respuesta.usuario, resultado.consultadoEn)
       }
     }
   }
 
+  /** Cerrar sesión borra el token y todas las copias guardadas (HU-22). */
   suspend fun cerrarSesion() {
+    olvidarToken()
+    cache.borrarTodo()
+  }
+
+  /** Sesión vencida: se borra solo el token; las copias se conservan para el mismo usuario. */
+  private suspend fun olvidarToken() {
     token.valor = null
+    usuarioId = null
     almacen.borrar()
   }
 
@@ -87,62 +105,115 @@ class Repositorio(
     consultar("empresas", ListaDto.serializer(EmpresaDto.serializer())) { api.empresas() }.datosDeLista()
 
   override suspend fun escenarios(empresaId: String): Resultado<List<EscenarioDto>> =
-    consultar("escenarios:$empresaId", ListaDto.serializer(EscenarioDto.serializer())) {
+    consultar("escenarios|$empresaId", ListaDto.serializer(EscenarioDto.serializer())) {
         api.escenarios(empresaId)
       }
       .datosDeLista()
 
   override suspend fun resumen(escenarioId: String): Resultado<ResumenDto> =
-    consultar("resumen:$escenarioId", ResumenDto.serializer()) { api.resumen(escenarioId) }
+    consultar("resumen|$escenarioId", ResumenDto.serializer()) { api.resumen(escenarioId) }
 
   override suspend fun presupuesto(escenarioId: String): Resultado<PresupuestoDto> =
-    consultar("presupuesto:$escenarioId", PresupuestoDto.serializer()) { api.presupuesto(escenarioId) }
+    consultar("presupuesto|$escenarioId", PresupuestoDto.serializer()) { api.presupuesto(escenarioId) }
 
   override suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto> =
-    consultar("proyeccion:$escenarioId", ProyeccionDto.serializer()) { api.proyeccion(escenarioId) }
+    consultar("proyeccion|$escenarioId", ProyeccionDto.serializer()) { api.proyeccion(escenarioId) }
 
   /**
-   * Las cinco consultas pasan por aquí (C.3). Si la API rechaza el token, se borra la sesión
-   * y se avisa a la navegación.
-   * TI-22.1 agrega aquí la caché, con `clave` como identificador de lo guardado.
+   * Las cinco consultas pasan por aquí (C.3 y HU-22).
+   * - Respuesta correcta: se guarda una copia y se devuelve.
+   * - SIN_CONEXION o SERVIDOR con copia guardada: se devuelve la copia con `avisoCache`.
+   * - SIN_ACCESO o NO_ENCONTRADO: la copia se borra; los demás errores nunca muestran la copia.
+   * - Token rechazado: se borra el token y se avisa a la navegación.
    */
   private suspend fun <T> consultar(
-    @Suppress("UNUSED_PARAMETER") clave: String,
+    consulta: String,
     serializador: KSerializer<T>,
     llamada: suspend () -> Response<ResponseBody>,
   ): Resultado<T> {
-    val resultado = ejecutar(serializador, llamada)
-    if (resultado is Resultado.Error && resultado.tipo == TipoError.SESION_EXPIRADA) {
-      cerrarSesion()
-      _sesionExpirada.tryEmit(Unit)
+    val clave = prefijo(usuarioId ?: "sin-usuario") + consulta
+    val error =
+      when (val texto = pedir(llamada)) {
+        is Resultado.Exito -> {
+          val datos = decodificar(serializador, texto.datos)
+          if (datos != null) {
+            cache.guardar(ConsultaGuardada(clave, texto.datos, texto.consultadoEn))
+            return Resultado.Exito(datos, texto.consultadoEn)
+          }
+          // Respuesta 200 que no es el JSON esperado.
+          Resultado.Error(TipoError.SERVIDOR, Mensajes.SERVIDOR)
+        }
+        is Resultado.Error -> texto
+      }
+    when (error.tipo) {
+      TipoError.SIN_CONEXION,
+      TipoError.SERVIDOR -> copiaGuardada(clave, serializador, error.tipo)?.let { return it }
+      TipoError.SIN_ACCESO,
+      TipoError.NO_ENCONTRADO -> cache.borrar(clave)
+      TipoError.SESION_EXPIRADA -> {
+        olvidarToken()
+        _sesionExpirada.tryEmit(Unit)
+      }
+      TipoError.CREDENCIALES,
+      TipoError.CALCULO_BLOQUEADO -> Unit
     }
-    return resultado
+    return error
   }
 
-  /** Hace la llamada y traduce todo lo que puede salir mal a un TipoError (tabla de C.3). */
+  /** La copia guardada, o null si no hay o está dañada (en ese caso se borra). */
+  private suspend fun <T> copiaGuardada(clave: String, serializador: KSerializer<T>, motivo: TipoError): Resultado.Exito<T>? {
+    val copia = cache.obtener(clave) ?: return null
+    val datos = decodificar(serializador, copia.json)
+    if (datos == null) {
+      cache.borrar(clave)
+      return null
+    }
+    return Resultado.Exito(datos, copia.consultadoEn, avisoCache = motivo)
+  }
+
+  private fun <T> decodificar(serializador: KSerializer<T>, json: String): T? =
+    try {
+      JsonApi.decodeFromString(serializador, json)
+    } catch (error: SerializationException) {
+      null
+    } catch (error: IllegalArgumentException) {
+      null
+    }
+
+  /** Hace la llamada y decodifica la respuesta (se usa en el inicio de sesión). */
   private suspend fun <T> ejecutar(
     serializador: KSerializer<T>,
     llamada: suspend () -> Response<ResponseBody>,
   ): Resultado<T> =
+    when (val texto = pedir(llamada)) {
+      is Resultado.Error -> texto
+      is Resultado.Exito ->
+        decodificar(serializador, texto.datos)?.let { Resultado.Exito(it, texto.consultadoEn) }
+          // Respuesta que no es el JSON esperado (por ejemplo, una página HTML).
+          ?: Resultado.Error(TipoError.SERVIDOR, Mensajes.SERVIDOR)
+    }
+
+  /** Hace la llamada y devuelve el cuerpo como texto, o el error traducido (tabla de C.3). */
+  private suspend fun pedir(llamada: suspend () -> Response<ResponseBody>): Resultado<String> =
     withContext(io) {
       try {
         val respuesta = llamada()
         val cuerpo = (if (respuesta.isSuccessful) respuesta.body() else respuesta.errorBody())?.use { it.string() }
-        if (!respuesta.isSuccessful) return@withContext traducirError(cuerpo)
-        if (cuerpo == null) return@withContext Resultado.Error(TipoError.SERVIDOR, Mensajes.SERVIDOR)
-        Resultado.Exito(JsonApi.decodeFromString(serializador, cuerpo), reloj())
+        when {
+          !respuesta.isSuccessful -> traducirError(cuerpo)
+          cuerpo == null -> Resultado.Error(TipoError.SERVIDOR, Mensajes.SERVIDOR)
+          else -> Resultado.Exito(cuerpo, reloj())
+        }
       } catch (error: CancellationException) {
         throw error
       } catch (error: IOException) {
         Resultado.Error(TipoError.SIN_CONEXION, Mensajes.SIN_CONEXION)
-      } catch (error: SerializationException) {
-        // Respuesta que no es el JSON esperado (por ejemplo, una página HTML de error).
-        Resultado.Error(TipoError.SERVIDOR, Mensajes.SERVIDOR)
-      } catch (error: IllegalArgumentException) {
-        Resultado.Error(TipoError.SERVIDOR, Mensajes.SERVIDOR)
       }
     }
 }
+
+/** Inicio de la clave de las copias de un usuario: "<id>|". */
+private fun prefijo(usuarioId: String) = "$usuarioId|"
 
 /** Traduce un cuerpo de error de la API ({ "error": { "codigo", ... } }) a la tabla de C.3. */
 internal fun traducirError(cuerpo: String?): Resultado.Error {

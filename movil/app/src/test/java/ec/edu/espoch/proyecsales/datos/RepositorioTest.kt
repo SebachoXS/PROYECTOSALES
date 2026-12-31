@@ -3,6 +3,8 @@ package ec.edu.espoch.proyecsales.datos
 import ec.edu.espoch.proyecsales.datos.api.TokenActual
 import ec.edu.espoch.proyecsales.datos.api.UsuarioDto
 import ec.edu.espoch.proyecsales.datos.api.crearApi
+import ec.edu.espoch.proyecsales.datos.cache.ConsultaGuardada
+import ec.edu.espoch.proyecsales.datos.cache.ConsultaGuardadaDao
 import ec.edu.espoch.proyecsales.datos.sesion.AlmacenSesion
 import ec.edu.espoch.proyecsales.datos.sesion.SesionGuardada
 import kotlinx.coroutines.CoroutineStart
@@ -32,7 +34,29 @@ class RepositorioTest {
     }
   }
 
+  /** Caché en memoria con las mismas reglas que el DAO de Room. */
+  class CacheEnMemoria : ConsultaGuardadaDao {
+    val filas = linkedMapOf<String, ConsultaGuardada>()
+
+    override suspend fun obtener(clave: String) = filas[clave]
+
+    override suspend fun guardar(consulta: ConsultaGuardada) {
+      filas[consulta.clave] = consulta
+    }
+
+    override suspend fun borrar(clave: String) {
+      filas.remove(clave)
+    }
+
+    override suspend fun borrarTodo() = filas.clear()
+
+    override suspend fun borrarExcepto(prefijo: String) {
+      filas.keys.removeAll { !it.startsWith(prefijo) }
+    }
+  }
+
   private val servidor = MockWebServer()
+  private val cache = CacheEnMemoria()
   private val almacen = AlmacenEnMemoria()
   private val token = TokenActual()
   private lateinit var repositorio: Repositorio
@@ -42,7 +66,7 @@ class RepositorioTest {
   @Before
   fun iniciar() {
     servidor.start()
-    repositorio = Repositorio(crearApi(servidor.url("/api/v1/").toString(), token), almacen, token, reloj = { 1_000L })
+    repositorio = Repositorio(crearApi(servidor.url("/api/v1/").toString(), token), almacen, token, cache, reloj = { 1_000L })
   }
 
   @After
@@ -167,11 +191,110 @@ class RepositorioTest {
   fun cerrarSesionBorraElToken() = runTest {
     almacen.sesion = SesionGuardada("token", gerente)
     repositorio.sesionGuardada()
+    cache.filas["id-1|empresas"] = ConsultaGuardada("id-1|empresas", leer("empresas.json"), 1)
 
     repositorio.cerrarSesion()
 
+    assertTrue("Cerrar sesión borra todas las copias", cache.filas.isEmpty())
     assertNull(almacen.sesion)
     assertNull(token.valor)
     assertNull(repositorio.sesionGuardada())
+  }
+
+  // ---------- Copias para usar sin conexión (HU-22) ----------
+
+  private suspend fun conSesionDe(usuario: UsuarioDto) {
+    almacen.sesion = SesionGuardada("token-${usuario.id}", usuario)
+    repositorio.sesionGuardada()
+  }
+
+  @Test
+  fun guardaLaRespuestaYLaUsaSinRed() = runTest {
+    conSesionDe(gerente)
+    responder(200, leer("empresas.json"))
+
+    val enLinea = repositorio.empresas()
+    assertEquals(null, (enLinea as Resultado.Exito).avisoCache)
+    assertEquals(setOf("id-1|empresas"), cache.filas.keys)
+    assertEquals(1_000L, cache.filas.getValue("id-1|empresas").consultadoEn)
+
+    servidor.close()
+    val sinRed = repositorio.empresas()
+
+    assertEquals(Resultado.Exito(enLinea.datos, 1_000L, avisoCache = TipoError.SIN_CONEXION), sinRed)
+  }
+
+  @Test
+  fun conErrorDelServidorOJsonDanadoUsaLaCopia() = runTest {
+    conSesionDe(gerente)
+    cache.filas["id-1|empresas"] = ConsultaGuardada("id-1|empresas", leer("empresas.json"), 500)
+    responder(500, error("ERROR_INTERNO"))
+    responder(200, "{ esto no es json")
+
+    assertEquals(TipoError.SERVIDOR, (repositorio.empresas() as Resultado.Exito).avisoCache)
+    val conJsonDanado = repositorio.empresas() as Resultado.Exito
+    assertEquals(TipoError.SERVIDOR, conJsonDanado.avisoCache)
+    assertEquals("La copia buena no se reemplaza", 500L, cache.filas.getValue("id-1|empresas").consultadoEn)
+  }
+
+  @Test
+  fun copiaDanadaSeBorraYSeMuestraElError() = runTest {
+    conSesionDe(gerente)
+    cache.filas["id-1|empresas"] = ConsultaGuardada("id-1|empresas", "{ dañada", 1)
+    servidor.close()
+
+    val resultado = repositorio.empresas()
+
+    assertEquals(Resultado.Error(TipoError.SIN_CONEXION, Mensajes.SIN_CONEXION), resultado)
+    assertTrue(cache.filas.isEmpty())
+  }
+
+  @Test
+  fun con403NoUsaLaCopiaYLaBorra() = runTest {
+    conSesionDe(gerente)
+    cache.filas["id-1|escenarios|id-2"] = ConsultaGuardada("id-1|escenarios|id-2", leer("escenarios.json"), 1)
+    responder(403, error("SIN_ACCESO"))
+
+    val resultado = repositorio.escenarios("id-2")
+
+    assertEquals(TipoError.SIN_ACCESO, (resultado as Resultado.Error).tipo)
+    assertTrue(cache.filas.isEmpty())
+  }
+
+  @Test
+  fun con401NoUsaLaCopiaPeroLaConserva() = runTest {
+    conSesionDe(gerente)
+    cache.filas["id-1|empresas"] = ConsultaGuardada("id-1|empresas", leer("empresas.json"), 1)
+    responder(401, error("TOKEN_EXPIRADO"))
+
+    val resultado = repositorio.empresas()
+
+    assertEquals(TipoError.SESION_EXPIRADA, (resultado as Resultado.Error).tipo)
+    assertNull("Se borra solo el token", almacen.sesion)
+    assertEquals(setOf("id-1|empresas"), cache.filas.keys)
+  }
+
+  @Test
+  fun lasCopiasSeSeparanPorUsuario() = runTest {
+    val analista = UsuarioDto("id-9", "Analista", "analista@proyecsales.test", "ANALISTA")
+    conSesionDe(gerente)
+    responder(200, leer("empresas.json"))
+    repositorio.empresas()
+
+    // Otro usuario en el mismo teléfono, sin red: no ve la copia del gerente.
+    conSesionDe(analista)
+    servidor.close()
+    assertEquals(TipoError.SIN_CONEXION, (repositorio.empresas() as Resultado.Error).tipo)
+  }
+
+  @Test
+  fun alIngresarOtroUsuarioSeBorranLasCopiasDelAnterior() = runTest {
+    cache.filas["id-9|empresas"] = ConsultaGuardada("id-9|empresas", leer("empresas.json"), 1)
+    cache.filas["id-1|empresas"] = ConsultaGuardada("id-1|empresas", leer("empresas.json"), 1)
+    responder(200, leer("login.json"))
+
+    repositorio.iniciarSesion("gerente@proyecsales.test", "clave")
+
+    assertEquals(setOf("id-1|empresas"), cache.filas.keys)
   }
 }
