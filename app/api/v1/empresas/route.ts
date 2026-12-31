@@ -13,6 +13,7 @@ export async function GET(request: Request) {
 
   const empresas = await prisma.empresa.findMany({
     where: filtroEmpresas(autenticacion.usuario),
+    orderBy: { nombre: "asc" },
     select: {
       id: true,
       nombre: true,

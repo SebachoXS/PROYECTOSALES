@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAdministrador } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 import Migas from "@/app/_componentes/Migas";
 import { editarUsuario } from "../../actions";
@@ -13,6 +14,7 @@ export default async function EditarUsuarioPage({
 }: {
   params: Promise<{ usuarioId: string }>;
 }) {
+  await exigirAdministrador();
   const { usuarioId } = await params;
 
   const [usuario, empresas] = await Promise.all([

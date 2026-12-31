@@ -3,13 +3,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { verificarContrasena } from "@/lib/auth/contrasena";
+import { verificarCredenciales } from "@/lib/auth/contrasena";
 import { firmarToken } from "@/lib/auth/token";
 import { COOKIE_SESION } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 
 const esquemaLogin = z.object({
-  correo: z.string().email("El correo no es válido."),
+  correo: z.string().trim().toLowerCase().email("El correo no es válido."),
   contrasena: z.string().min(1, "La contraseña es obligatoria."),
 });
 
@@ -23,14 +23,12 @@ export async function iniciarSesion(formulario: FormData) {
     redirect("/login?error=datos");
   }
 
-  const correo = datos.data.correo.trim().toLowerCase();
+  const correo = datos.data.correo;
   const usuario = await prisma.usuario.findUnique({
     where: { email: correo },
   });
 
-  const valida =
-    usuario !== null &&
-    (await verificarContrasena(datos.data.contrasena, usuario.passwordHash));
+  const valida = await verificarCredenciales(datos.data.contrasena, usuario?.passwordHash ?? null);
 
   if (!usuario || !valida) {
     redirect("/login?error=credenciales");
