@@ -1,18 +1,42 @@
 "use client";
 
 import Decimal from "decimal.js";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { validarLineas, validarParticipacion } from "@/lib/validaciones/lineas";
-import { guardarLineas, type ResultadoLineas } from "./actions";
+import type { FilaLineaEntrada, ResultadoLineas } from "./actions";
 import estilos from "./lineas.module.css";
 
 type Campo = "nombre" | "participacion" | "precio";
-type Fila = { clave: number; nombre: string; participacion: string; precio: string };
+type FilaInicial = FilaLineaEntrada & { /** N.º de subcategorías guardadas. */ subcategorias?: number };
+type Fila = FilaInicial & { clave: number };
 
 type Props = {
-  escenarioId: string;
-  filasIniciales: { nombre: string; participacion: string; precio: string }[];
+  /** La misma tabla edita las líneas principales y las subcategorías de una línea. */
+  tipo: "linea" | "subcategoria";
+  filasIniciales: FilaInicial[];
+  /** Server Action que guarda todas las filas. */
+  guardarFilas: (filas: FilaLineaEntrada[]) => Promise<ResultadoLineas>;
+  /** Ruta base del enlace "Subcategorías (n)"; solo en las líneas principales. */
+  rutaSubcategorias?: string;
 };
+
+const TEXTOS = {
+  linea: {
+    nombre: "línea",
+    columna: "Línea",
+    ejemplo: "p. ej. Damas",
+    vacio: "Sin líneas de producto",
+    ayudaVacio: "Agregue las líneas con su participación en las ventas y su precio.",
+  },
+  subcategoria: {
+    nombre: "subcategoría",
+    columna: "Subcategoría",
+    ejemplo: "p. ej. Botas",
+    vacio: "Sin subcategorías",
+    ayudaVacio: "La línea se calcula con su propio precio. Agregue subcategorías para repartirla.",
+  },
+} as const;
 
 /** Suma de participaciones con decimal.js; ignora celdas no numéricas. */
 function sumarParticipacion(filas: Fila[]): Decimal {
@@ -24,7 +48,8 @@ function sumarParticipacion(filas: Fila[]): Decimal {
 
 const texto = (valor: Decimal) => valor.toFixed().replace(".", ",");
 
-export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
+export default function TablaLineas({ tipo, filasIniciales, guardarFilas, rutaSubcategorias }: Props) {
+  const textos = TEXTOS[tipo];
   const siguienteClave = useRef(filasIniciales.length);
   const [filas, setFilas] = useState<Fila[]>(() =>
     filasIniciales.map((fila, indice) => ({ clave: indice, ...fila })),
@@ -60,12 +85,20 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
   }
 
   function eliminar(clave: number) {
+    const fila = filas.find((f) => f.clave === clave);
+    if (
+      fila?.subcategorias &&
+      !window.confirm(`Al guardar, «${fila.nombre}» se eliminará con sus subcategorías (${fila.subcategorias}). ¿Quitarla?`)
+    ) {
+      return;
+    }
     setFilas((actuales) => actuales.filter((f) => f.clave !== clave));
     marcarCambio();
   }
 
   function guardar() {
-    const entrada = filas.map(({ nombre, participacion, precio }) => ({ nombre, participacion, precio }));
+    const entrada = filas.map(({ id, nombre, participacion, precio }) => ({ id, nombre, participacion, precio }));
+    const claves = filas.map((f) => f.clave);
     // Se valida primero en el navegador (mismas reglas que el servidor).
     const validacion = validarLineas(entrada);
     if (!validacion.ok) {
@@ -77,9 +110,13 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
       return;
     }
     iniciarGuardado(async () => {
-      const respuesta = await guardarLineas(escenarioId, entrada);
+      const respuesta = await guardarFilas(entrada);
       setResultado(respuesta);
-      if (respuesta.ok) setSinGuardar(false);
+      if (!respuesta.ok) return;
+      setSinGuardar(false);
+      // Las filas nuevas reciben su id: el próximo guardado las actualiza en vez de recrearlas.
+      const idPorClave = new Map(claves.map((clave, i) => [clave, respuesta.ids?.[i]]));
+      setFilas((actuales) => actuales.map((f) => ({ ...f, id: idPorClave.get(f.clave) ?? f.id })));
     });
   }
 
@@ -87,12 +124,16 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
   const sumaCorrecta = total.equals(100);
   const diferencia = new Decimal(100).minus(total);
   // CP-11 en vivo: sin líneas o suma distinta de 100 (se puede guardar como borrador).
-  const motivosBloqueo = validarParticipacion(filas.length === 0 ? [] : [{ participacion: total }]);
+  // Una línea sin subcategorías sí se puede calcular.
+  const motivosBloqueo =
+    tipo === "subcategoria" && filas.length === 0
+      ? []
+      : validarParticipacion(filas.length === 0 ? [] : [{ participacion: total }]);
   const ancho = Decimal.min(total, 100).toNumber();
 
   return (
     <div>
-      <div className={estilos.medidor} aria-live="polite">
+      <div className={estilos.medidor} aria-live="polite" hidden={tipo === "subcategoria" && filas.length === 0}>
         <div className={estilos.medidorTexto}>
           <span>
             Participación total: <strong>{texto(total)} %</strong> de 100 %
@@ -130,8 +171,8 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
 
       {filas.length === 0 ? (
         <div className="vacio">
-          <strong>Sin líneas de producto</strong>
-          Agregue las líneas con su participación en las ventas y su precio.
+          <strong>{textos.vacio}</strong>
+          {textos.ayudaVacio}
         </div>
       ) : (
         <div className="tabla-contenedor">
@@ -139,7 +180,7 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
             <thead>
               <tr>
                 <th className={`numero ${estilos.columnaOrden}`}>Orden</th>
-                <th>Línea</th>
+                <th>{textos.columna}</th>
                 <th className="numero">Participación (%)</th>
                 <th className="numero">Precio (USD)</th>
                 <th className="acciones">
@@ -156,20 +197,33 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
                     <td>
                       <input
                         className="celda"
-                        aria-label={`Nombre de la línea ${indice + 1}`}
-                        placeholder="p. ej. Damas"
+                        aria-label={`Nombre de la ${textos.nombre} ${indice + 1}`}
+                        placeholder={textos.ejemplo}
                         value={fila.nombre}
                         maxLength={60}
                         onChange={(e) => cambiar(fila.clave, "nombre", e.target.value)}
                         aria-invalid={Boolean(errores?.nombre)}
                       />
                       {errores?.nombre && <span className="error">{errores.nombre}</span>}
+                      {rutaSubcategorias && fila.id && (
+                        <Link
+                          href={`${rutaSubcategorias}/${fila.id}`}
+                          className={estilos.enlaceSubcategorias}
+                          onClick={(e) => {
+                            if (sinGuardar && !window.confirm("Hay cambios sin guardar. ¿Salir sin guardarlos?")) {
+                              e.preventDefault();
+                            }
+                          }}
+                        >
+                          Subcategorías ({fila.subcategorias ?? 0})
+                        </Link>
+                      )}
                     </td>
                     <td className="numero">
                       <div className={estilos.conSufijo}>
                         <input
                           className={`celda ${estilos.celdaNumero}`}
-                          aria-label={`Participación de la línea ${indice + 1}`}
+                          aria-label={`Participación de la ${textos.nombre} ${indice + 1}`}
                           inputMode="decimal"
                           placeholder="0,00"
                           value={fila.participacion}
@@ -185,7 +239,7 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
                         <span aria-hidden="true">$</span>
                         <input
                           className={`celda ${estilos.celdaNumero}`}
-                          aria-label={`Precio de la línea ${indice + 1}`}
+                          aria-label={`Precio de la ${textos.nombre} ${indice + 1}`}
                           inputMode="decimal"
                           placeholder="0,00"
                           value={fila.precio}
@@ -200,7 +254,7 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
                         type="button"
                         className="enlace enlace-peligro"
                         onClick={() => eliminar(fila.clave)}
-                        aria-label={`Eliminar la línea ${indice + 1}`}
+                        aria-label={`Eliminar la ${textos.nombre} ${indice + 1}`}
                       >
                         Eliminar
                       </button>
@@ -222,7 +276,7 @@ export default function TablaLineas({ escenarioId, filasIniciales }: Props) {
 
       <div className={estilos.botonera}>
         <button type="button" className="boton boton-secundario" onClick={agregarFila}>
-          + Agregar línea
+          + Agregar {textos.nombre}
         </button>
         <div className="cabecera-acciones" style={{ alignItems: "center" }}>
           {sinGuardar && <span className="insignia insignia-primaria">● Cambios sin guardar</span>}

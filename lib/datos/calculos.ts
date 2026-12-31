@@ -53,7 +53,11 @@ export async function registrarCalculo(
     include: {
       empresa: true,
       ventas: { orderBy: { x: "asc" } },
-      lineas: { where: { parentId: null }, orderBy: { orden: "asc" } },
+      lineas: {
+        where: { parentId: null },
+        orderBy: { orden: "asc" },
+        include: { hijos: { orderBy: { orden: "asc" } } },
+      },
     },
   });
 
@@ -68,6 +72,11 @@ export async function registrarCalculo(
       nombre: l.nombre,
       participacion: l.participacion.toString(),
       precio: l.precio.toString(),
+      subcategorias: l.hijos.map((h) => ({
+        nombre: h.nombre,
+        participacion: h.participacion.toString(),
+        precio: h.precio.toString(),
+      })),
     })),
   });
 

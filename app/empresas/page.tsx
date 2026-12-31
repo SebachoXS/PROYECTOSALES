@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { resumirEscenario } from "@/lib/calculo/resumen";
+import { resumirEntrada } from "@/lib/calculo/resumen";
+import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { formatearEntero } from "@/lib/formato";
 import { exigirSesion } from "@/lib/auth/sesion";
 import { filtroEmpresas } from "@/lib/auth/acceso";
@@ -29,7 +30,11 @@ export default async function EmpresasPage({
         orderBy: { createdAt: "asc" },
         include: {
           ventas: { orderBy: { x: "asc" }, select: { unidades: true } },
-          lineas: { where: { parentId: null }, select: { participacion: true } },
+          lineas: {
+            where: { parentId: null },
+            orderBy: { orden: "asc" },
+            include: { hijos: { orderBy: { orden: "asc" } } },
+          },
         },
       },
     },
@@ -40,11 +45,11 @@ export default async function EmpresasPage({
     const resumenes = empresa.escenarios.map((e) => ({
       escenario: e,
       unidades: e.ventas.map((v) => v.unidades),
-      resumen: resumirEscenario(
-        e.ventas.map((v) => v.unidades),
-        e.lineas.map((l) => l.participacion.toString()),
-        e.horizonte,
-      ),
+      resumen: resumirEntrada({
+        unidades: e.ventas.map((v) => v.unidades),
+        horizonte: e.horizonte,
+        lineas: lineasEntrada(e.lineas),
+      }),
     }));
     const destacado = resumenes.find((r) => r.resumen.listo) ?? resumenes.find((r) => r.unidades.length > 1);
     return {

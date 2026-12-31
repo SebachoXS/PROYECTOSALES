@@ -193,7 +193,7 @@ export const openApiDocument = {
               "application/json": {
                 example: {
                   escenario: { id: "escenario-id", nombre: "Caso 1", empresa: "Calzados Andinos", unidadMedida: "pares", moneda: "USD", tipoPeriodo: "MENSUAL", horizonte: 3 },
-                  coeficientes: { a: "760.0000", b: "80.0000" },
+                  coeficientes: { a: "760.00", b: "80.00" },
                   ecuacion: "Y = 760 + 80X",
                   interpretacion: "Cada período se venden en promedio 80 pares más.",
                   r2: null,

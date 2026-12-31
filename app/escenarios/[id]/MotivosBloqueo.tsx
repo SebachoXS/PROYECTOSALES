@@ -12,6 +12,7 @@ type Props = {
 const ETIQUETAS: Record<MotivoBloqueo["codigo"], string> = {
   HISTORICOS_INVALIDOS: "! Ventas históricas",
   PARTICIPACION_INVALIDA: "! Líneas de producto",
+  SUBCATEGORIAS_INCOMPLETAS: "! Subcategorías",
   REMANENTE_NEGATIVO: "! Reparto por línea",
 };
 

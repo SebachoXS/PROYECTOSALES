@@ -84,12 +84,12 @@ describe("prepararCalculo", () => {
     if (!r.listo) throw new Error("debía estar listo");
     expect(r.calculo.paso).toBe(1);
     expect(r.calculo.historicos.map((h) => h.xCentrada)).toEqual([-5, -3, -1, 1, 3, 5]);
-    expect(r.calculo.ecuacion).toBe("Y = 195,4667 + 14,3429X");
-    expect(r.calculo.interpretacion).toBe("Cada mes se venden en promedio 14,3429 pares más");
+    expect(r.calculo.ecuacion).toBe("Y = 195,47 + 14,34X");
+    expect(r.calculo.interpretacion).toBe("Cada mes se venden en promedio 14,34 pares más");
     expect(r.calculo.a.toString()).toBe("195.466666666666666666666666666667");
     expect(r.calculo.b.toString()).toBe("14.342857142857142857142857142857");
     expect(r.calculo.paresImpares.paso).toBe(2);
-    expect(r.calculo.paresImpares.ecuacion).toBe("Y = 245,6667 + 7,1714X");
+    expect(r.calculo.paresImpares.ecuacion).toBe("Y = 245,67 + 7,17X");
     expect(r.calculo.periodos.map((p) => p.etiqueta)).toEqual(["Período 7", "Período 8", "Período 9", "Período 10"]);
     expect(r.calculo.total.toString()).toBe("1270");
   });
@@ -130,5 +130,38 @@ describe("huellaEntrada", () => {
     expect(
       huellaEntrada({ ...caso1, lineas: caso1.lineas.map((l, i) => (i === 0 ? { ...l, precio: "39" } : l)) }),
     ).not.toBe(base);
+  });
+});
+
+describe("subcategorías en el cálculo guardado (HU-23)", () => {
+  const conSubcategorias = (participaciones: string[]): EntradaCalculo => ({
+    ...caso1,
+    lineas: caso1.lineas.map((l) =>
+      l.nombre === "Damas"
+        ? {
+            ...l,
+            subcategorias: participaciones.map((participacion, i) => ({
+              nombre: `Sub ${i + 1}`,
+              participacion,
+              precio: "10",
+            })),
+          }
+        : l,
+    ),
+  });
+
+  it("se bloquea si no suman 100 %", () => {
+    const r = prepararCalculo(conSubcategorias(["30", "65"]));
+    expect(r).toEqual({
+      listo: false,
+      motivos: ["Las subcategorías de «Damas» suman 95 % y deben sumar exactamente 100 %."],
+    });
+  });
+
+  it("si suman 100 % no cambian la proyección ni la huella", () => {
+    const r = prepararCalculo(conSubcategorias(["30", "70"]));
+    if (!r.listo) throw new Error("debía estar listo");
+    expect(r.calculo.total.toString()).toBe("3960");
+    expect(r.calculo.huella).toBe(huellaEntrada(caso1));
   });
 });

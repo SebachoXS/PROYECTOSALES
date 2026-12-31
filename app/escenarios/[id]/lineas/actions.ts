@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { registrarBitacora } from "@/lib/datos/bitacora";
 import { registrarCalculo, textoRegistro } from "@/lib/datos/calculos";
+import { LineaAjenaError, sincronizarLineas } from "@/lib/datos/lineas";
 import { prisma } from "@/lib/prisma";
 import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
 import {
@@ -11,12 +12,14 @@ import {
   type ErroresFilaLinea,
 } from "@/lib/validaciones/lineas";
 
-/** Una fila tal como viene de la tabla (texto sin validar). */
-export type FilaLineaEntrada = { nombre: string; participacion: string; precio: string };
+/** Una fila tal como viene de la tabla (texto sin validar). Sin id es una fila nueva. */
+export type FilaLineaEntrada = { id?: string; nombre: string; participacion: string; precio: string };
 
 export type ResultadoLineas = {
   ok: boolean;
   mensaje?: string;
+  /** Id de cada fila guardada, en el mismo orden en que se enviaron. */
+  ids?: string[];
   /** Errores por índice de fila. */
   erroresFilas?: Record<number, ErroresFilaLinea>;
   error?: string;
@@ -24,15 +27,39 @@ export type ResultadoLineas = {
   avisos?: string[];
 };
 
+const SELECCION = { id: true, orden: true, nombre: true, participacion: true, precio: true } as const;
+
 /**
- * Reemplaza las líneas del nivel principal (parentId = null) del escenario en
- * una transacción. Se permite guardar con suma ≠ 100 % (borrador); el cálculo
- * queda bloqueado hasta que sume 100 %.
+ * Guarda las líneas del nivel principal (parentId = null) del escenario en
+ * una transacción, conservando los id para no perder sus subcategorías. Se
+ * permite guardar con suma ≠ 100 % (borrador); el cálculo queda bloqueado
+ * hasta que sume 100 %.
  */
 export async function guardarLineas(
   escenarioId: string,
   filas: FilaLineaEntrada[],
 ): Promise<ResultadoLineas> {
+  return guardarNivel(escenarioId, null, filas);
+}
+
+/**
+ * Guarda las subcategorías de una línea de primer nivel. Sin filas, la línea
+ * se queda sin subcategorías y vuelve a usar su propio precio.
+ */
+export async function guardarSubcategorias(
+  escenarioId: string,
+  lineaId: string,
+  filas: FilaLineaEntrada[],
+): Promise<ResultadoLineas> {
+  return guardarNivel(escenarioId, lineaId, filas);
+}
+
+async function guardarNivel(
+  escenarioId: string,
+  lineaId: string | null,
+  filas: FilaLineaEntrada[],
+): Promise<ResultadoLineas> {
+  // HU-16: vale para líneas y subcategorías, antes de validar o escribir.
   const escenarioExistente = await prisma.escenario.findUnique({
     where: { id: escenarioId },
     select: { empresaId: true },
@@ -52,30 +79,44 @@ export async function guardarLineas(
   const escenario = await prisma.escenario.findUnique({ where: { id: escenarioId } });
   if (!escenario) return { ok: false, error: "El escenario no existe." };
 
-  const datos = validacion.datos.map((linea, indice) => ({ ...linea, orden: indice + 1 }));
+  // Solo hay dos niveles: el padre debe ser de este escenario y de primer nivel.
+  const padre = lineaId
+    ? await prisma.lineaProducto.findFirst({
+        where: { id: lineaId, escenarioId, parentId: null },
+        select: { nombre: true },
+      })
+    : null;
+  if (lineaId && !padre) return { ok: false, error: "La línea no existe en este escenario." };
+
+  const datos = validacion.datos.map((linea, indice) => ({ ...linea, id: filas[indice].id }));
+  const que = padre ? "subcategorías" : "líneas";
   let registro;
+  let ids: string[] = [];
   try {
     registro = await prisma.$transaction(async (tx) => {
       const antes = await tx.lineaProducto.findMany({
-        where: { escenarioId, parentId: null },
+        where: { escenarioId, parentId: lineaId },
         orderBy: { orden: "asc" },
-        select: { orden: true, nombre: true, participacion: true, precio: true },
+        // Se copian las subcategorías: al quitar una línea se eliminan con ella.
+        select: { ...SELECCION, hijos: { orderBy: { orden: "asc" }, select: SELECCION } },
       });
-      await tx.lineaProducto.deleteMany({ where: { escenarioId, parentId: null } });
-      await tx.lineaProducto.createMany({ data: datos.map((d) => ({ ...d, escenarioId })) });
+      ids = await sincronizarLineas(tx, escenarioId, lineaId, datos);
       await registrarBitacora(tx, {
         accion: "GUARDAR_LINEAS",
         entidad: "ESCENARIO",
         entidadId: escenarioId,
         empresaId: escenario.empresaId,
         escenarioId,
-        descripcion: `Líneas de producto de «${escenario.nombre}»: ${antes.length} → ${datos.length} líneas.`,
-        datos: { antes, despues: datos },
+        descripcion: `${padre ? `Subcategorías de «${padre.nombre}» en` : "Líneas de producto de"} «${escenario.nombre}»: ${antes.length} → ${datos.length} ${que}.`,
+        datos: { ...(padre ? { linea: padre.nombre } : {}), antes, despues: datos.map((d, i) => ({ ...d, id: ids[i], orden: i + 1 })) },
       });
       return registrarCalculo(tx, escenarioId, "LINEAS");
     });
-  } catch {
-    return { ok: false, error: "No se pudieron guardar las líneas." };
+  } catch (error) {
+    if (error instanceof LineaAjenaError) {
+      return { ok: false, error: `Las ${que} cambiaron en otra ventana. Recargue la página e inténtelo de nuevo.` };
+    }
+    return { ok: false, error: `No se pudieron guardar las ${que}.` };
   }
 
   revalidatePath(`/escenarios/${escenarioId}`, "layout");
@@ -83,7 +124,8 @@ export async function guardarLineas(
   revalidatePath("/empresas");
   return {
     ok: true,
-    mensaje: `Se guardaron ${datos.length} líneas. ${textoRegistro(registro)}`,
-    avisos: validarParticipacion(datos),
+    ids,
+    mensaje: `Se guardaron ${datos.length} ${que}. ${textoRegistro(registro)}`,
+    avisos: padre && datos.length === 0 ? [] : validarParticipacion(datos),
   };
 }

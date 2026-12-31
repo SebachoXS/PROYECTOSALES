@@ -1,6 +1,9 @@
 import Decimal from "decimal.js";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
+import { validarSubcategorias } from "@/lib/calculo";
+import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
 import { formatearDecimal } from "@/lib/formato";
@@ -23,6 +26,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const escenario = await prisma.escenario.findUnique({ where: { id }, select: { nombre: true } });
   return { title: escenario ? `Escenario ${escenario.nombre}` : "Escenario" };
 }
@@ -33,13 +37,17 @@ export default async function FichaEscenarioPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const escenario = await prisma.escenario.findUnique({
     where: { id },
     include: {
       empresa: true,
       _count: { select: { calculos: true } },
       ventas: { select: { unidades: true } },
-      lineas: { where: { parentId: null }, select: { participacion: true } },
+      lineas: {
+        where: { parentId: null },
+        include: { hijos: true },
+      },
     },
   });
   if (!escenario) notFound();
@@ -50,7 +58,8 @@ export default async function FichaEscenarioPage({
   const suma = participaciones.reduce((t, l) => t.plus(l.participacion), new Decimal(0));
 
   const historicosListos = validarParaCalculo(escenario.ventas.map((v) => v.unidades)).length === 0;
-  const lineasListas = validarParticipacion(participaciones).length === 0;
+  const subcategoriasListas = validarSubcategorias(lineasEntrada(escenario.lineas)).length === 0;
+  const lineasListas = validarParticipacion(participaciones).length === 0 && subcategoriasListas;
   const listo = historicosListos && lineasListas;
   const tipo = NOMBRES_TIPO_PERIODO[escenario.tipoPeriodo as TipoPeriodo] ?? escenario.tipoPeriodo;
 
@@ -124,6 +133,7 @@ export default async function FichaEscenarioPage({
             <span className="paso-detalle">
               {escenario.lineas.length} {escenario.lineas.length === 1 ? "línea" : "líneas"} · participación{" "}
               {formatearDecimal(suma, 2, { sinCerosSobrantes: true })} % de 100 %
+              {!subcategoriasListas && " · subcategorías sin completar"}
             </span>
           </Link>
         </li>

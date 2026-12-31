@@ -1,5 +1,7 @@
-import type { Presupuesto } from "@/lib/calculo/tipos";
+import { Fragment } from "react";
+import type { DetalleItem, Presupuesto } from "@/lib/calculo/tipos";
 import { formatearDecimal, formatearEntero } from "@/lib/formato";
+import estilos from "./resultados.module.css";
 
 type Props = {
   presupuesto: Presupuesto;
@@ -14,9 +16,9 @@ export default function TablaDistribucion({
   unidad,
   etiquetas,
 }: Props) {
-  const controlUnidades =
-    presupuesto.controles.find((c) => c.nombre === "Suma de líneas = total proyectado") ??
-    presupuesto.controles[0];
+  // Controles de unidades: el total y las subcategorías de cada línea. Si alguno falla, se muestra ese.
+  const controles = presupuesto.controles.filter((c) => !c.nombre.startsWith("Ventas"));
+  const controlUnidades = controles.find((c) => !c.cuadra) ?? controles[0];
 
   return (
     <section className="tarjeta" id="distribucion">
@@ -57,18 +59,12 @@ export default function TablaDistribucion({
           </thead>
           <tbody>
             {presupuesto.lineas.map((linea) => (
-              <tr key={linea.id}>
-                <td className="fuerte">{linea.nombre}</td>
-                <td className="numero">
-                  {formatearDecimal(linea.participacion, 2, { sinCerosSobrantes: true })} %
-                </td>
-                {linea.periodos.map((celda) => (
-                  <td key={celda.x} className="numero">
-                    {celda.unidades === null ? "—" : formatearEntero(celda.unidades)}
-                  </td>
+              <Fragment key={linea.id}>
+                <Fila item={linea} />
+                {linea.subcategorias.map((sub) => (
+                  <Fila key={sub.id} item={sub} hija />
                 ))}
-                <td className="numero fuerte">{formatearEntero(linea.totalUnidades)}</td>
-              </tr>
+              </Fragment>
             ))}
           </tbody>
           <tfoot>
@@ -85,5 +81,21 @@ export default function TablaDistribucion({
         </table>
       </div>
     </section>
+  );
+}
+
+/** Fila de una línea o, con sangría, de una subcategoría (su % es sobre la línea). */
+function Fila({ item, hija = false }: { item: DetalleItem; hija?: boolean }) {
+  return (
+    <tr className={hija ? estilos.filaHija : undefined}>
+      <td className={hija ? undefined : "fuerte"}>{item.nombre}</td>
+      <td className="numero">{formatearDecimal(item.participacion, 2, { sinCerosSobrantes: true })} %</td>
+      {item.periodos.map((celda) => (
+        <td key={celda.x} className="numero">
+          {celda.unidades === null ? "—" : formatearEntero(celda.unidades)}
+        </td>
+      ))}
+      <td className={hija ? "numero" : "numero fuerte"}>{formatearEntero(item.totalUnidades)}</td>
+    </tr>
   );
 }

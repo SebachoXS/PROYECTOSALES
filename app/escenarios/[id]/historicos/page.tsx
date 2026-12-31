@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 import Migas from "@/app/_componentes/Migas";
 import TablaHistoricos from "./TablaHistoricos";
@@ -13,6 +14,7 @@ export default async function HistoricosPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const escenario = await prisma.escenario.findUnique({
     where: { id },
     include: { empresa: true, ventas: { orderBy: { x: "asc" } } },

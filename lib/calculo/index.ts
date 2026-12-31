@@ -3,7 +3,7 @@ export * from "./tipos";
 export { D, aDecimal } from "./decimal";
 export { redondearHalfUp } from "./redondeo";
 export { repartirConRemanente, type Reparto } from "./distribucion";
-export { construirPresupuesto, type FilaProyeccion } from "./presupuesto";
+export { construirPresupuesto, validarSubcategorias, type FilaProyeccion } from "./presupuesto";
 export { calcularPresupuesto, type EntradaCalculo, type ResultadoCalculo } from "./calcular";
 export { construirResumen } from "./resumen";
 export {

@@ -1,3 +1,4 @@
+import { DECIMALES_COEFICIENTES } from "@/lib/calculo/minimosCuadrados";
 import type Decimal from "decimal.js";
 import type { ResultadoObtenerCalculo } from "@/lib/escenarios/calcular";
 import { interpretacion } from "@/lib/calculo";
@@ -28,8 +29,8 @@ export function serializarProyeccion(calculo: ResultadoObtenerCalculo) {
   return {
     escenario: datosEscenario(calculo),
     coeficientes: {
-      a: textoDecimal(resultado.a, 4),
-      b: textoDecimal(resultado.b, 4),
+      a: textoDecimal(resultado.a, DECIMALES_COEFICIENTES),
+      b: textoDecimal(resultado.b, DECIMALES_COEFICIENTES),
     },
     ecuacion: resultado.ecuacion,
     interpretacion: interpretacion(

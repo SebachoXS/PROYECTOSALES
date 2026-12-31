@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { UsuarioSesion } from "@/lib/auth/acceso";
 import { puedeVerEmpresa } from "@/lib/auth/acceso";
 import { verificarToken } from "@/lib/auth/token";
@@ -67,4 +67,19 @@ export async function exigirAccesoEmpresa(
   }
 
   return usuario;
+}
+
+/**
+ * Para las páginas de un escenario: exige sesión y acceso a la empresa dueña
+ * del escenario. Si el escenario no existe responde 404, igual que la página.
+ * Se llama en cada página (no en un layout), porque al navegar Next.js puede
+ * no volver a ejecutar el layout.
+ */
+export async function exigirAccesoEscenario(escenarioId: string): Promise<UsuarioSesion> {
+  const escenario = await prisma.escenario.findUnique({
+    where: { id: escenarioId },
+    select: { empresaId: true },
+  });
+  if (!escenario) notFound();
+  return exigirAccesoEmpresa(escenario.empresaId);
 }

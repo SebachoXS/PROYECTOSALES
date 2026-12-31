@@ -78,6 +78,14 @@
   margin-top: 1rem;
 }
 
+.enlaceSubcategorias {
+  display: inline-block;
+  margin: 0.35rem 0 0 0.25rem;
+  color: var(--primario);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
 .nota {
   margin: 1rem 0 0;
   color: var(--texto-tenue);

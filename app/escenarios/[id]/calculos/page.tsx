@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import { NOMBRES_ORIGEN, type OrigenCalculo } from "@/lib/datos/calculos";
 import { formatearEntero, formatearFecha } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,7 @@ export const metadata = { title: "Historial de cálculos" };
 
 export default async function HistorialCalculosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await exigirAccesoEscenario(id);
   const escenario = await prisma.escenario.findUnique({
     where: { id },
     include: {
