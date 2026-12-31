@@ -153,3 +153,17 @@ La guía paso a paso de cada tarea está en [SPRINT2_EJECUCION.md](SPRINT2_EJECU
    ```powershell
    npm run dev
    ```
+
+   Abra http://localhost:3000.
+
+## Usuarios de ejemplo
+
+El seed crea tres usuarios. La contraseña de los tres es el valor de `SEED_PASSWORD` del archivo `.env` (en `.env.example` viene `Demo2026*`).
+
+| Correo | Rol | Empresas | Dónde entra |
+|---|---|---|---|
+| `admin@proyecsales.test` | Administrador | Todas | Web y API; gestiona usuarios |
+| `analista@proyecsales.test` | Analista | Calzados Andinos y Empresa Trimestral | Web y API |
+| `gerente@proyecsales.test` | Gerente | Calzados Andinos | Solo API (`POST /api/v1/auth/login`) |
+
+La documentación de la API está en http://localhost:3000/api/v1/docs.
