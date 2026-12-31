@@ -19,6 +19,7 @@ import Migas from "@/app/_componentes/Migas";
 import GraficoTendencia from "./GraficoTendencia";
 import TablaDistribucion from "./TablaDistribucion";
 import TablaProyeccion from "./TablaProyeccion";
+import TablaVentasBrutas from "./TablaVentasBrutas";
 import estilos from "./resultados.module.css";
 
 export const dynamic = "force-dynamic";
@@ -193,6 +194,10 @@ export default async function ResultadosPage({
         }
       : null;
   const xs = calculo.historicos.map((h) => h.xCentrada);
+  const etiquetasPresupuesto = etiquetasProyectadas(
+    escenario.ventas.map((v) => v.etiqueta),
+    escenario.horizonte,
+  );
   const rangoX = `${formatearEntero(xs[0])} … ${formatearEntero(xs[xs.length - 1])}`;
 
   return (
@@ -450,14 +455,18 @@ export default async function ResultadosPage({
       </div>
 
       {presupuestoActual && (
-        <TablaDistribucion
-          presupuesto={presupuestoActual}
-          unidad={unidad}
-          etiquetas={etiquetasProyectadas(
-            escenario.ventas.map((v) => v.etiqueta),
-            escenario.horizonte,
-          )}
-        />
+        <>
+          <TablaDistribucion
+            presupuesto={presupuestoActual}
+            unidad={unidad}
+            etiquetas={etiquetasPresupuesto}
+          />
+          <TablaVentasBrutas
+            presupuesto={presupuestoActual}
+            moneda={empresa.moneda}
+            etiquetas={etiquetasPresupuesto}
+          />
+        </>
       )}
     </>
   );
