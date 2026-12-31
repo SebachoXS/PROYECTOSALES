@@ -1,0 +1,22 @@
+{
+  "escenario": {
+    "id": "id-4",
+    "nombre": "Caso 1 - Sprint Review",
+    "empresa": "Calzados Andinos",
+    "unidadMedida": "pares",
+    "moneda": "USD",
+    "tipoPeriodo": "MENSUAL",
+    "horizonte": 3
+  },
+  "ecuacion": "Y = 760 + 80X",
+  "totalUnidades": 3960,
+  "totalVentas": "152262.00",
+  "precioPromedio": "38.45",
+  "crecimiento": "12.90",
+  "lineaLider": {
+    "id": "id-6",
+    "nombre": "Damas",
+    "ventas": "67716.00"
+  },
+  "cuadra": true
+}

@@ -1,0 +1,11 @@
+{
+  "token": "token-de-prueba",
+  "tipo": "Bearer",
+  "expiraEn": 28800,
+  "usuario": {
+    "id": "id-1",
+    "nombre": "Gerente",
+    "correo": "gerente@proyecsales.test",
+    "rol": "GERENTE"
+  }
+}

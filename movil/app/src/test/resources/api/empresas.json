@@ -1,0 +1,10 @@
+{
+  "datos": [
+    {
+      "id": "id-2",
+      "nombre": "Calzados Andinos",
+      "unidadMedida": "pares",
+      "moneda": "USD"
+    }
+  ]
+}
