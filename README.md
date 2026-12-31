@@ -64,6 +64,27 @@ Sprints siguientes: **jose + bcryptjs** (API con JWT, Sprint 2), **Render** (des
 | DB-01 (migración a PostgreSQL) | `feature/DB-01-postgres` | Francisco |
 | CAL-01 (cálculo igual al Excel y comprobación por pares e impares) | `feature/CAL-01-pares-impares` | Justin |
 
+### Ramas del Sprint 3
+
+Detalle de cada tarea en [SPRINT3_EJECUCION.md](SPRINT3_EJECUCION.md) (PARTE B.3). No se saca una rama de la rama de otra historia: cada historia sale de `main` y tiene su propio PR.
+
+| Ítem | Rama | Programa | Revisa e integra |
+|---|---|---|---|
+| Base | `feature/TI-00-base-sprint3` | Sebastián | Francisco |
+| HU-18 | `feature/HU-18-login-app` | Sebastián | Justin |
+| HU-19 | `feature/HU-19-resumen-app` | Sebastián | Francisco |
+| HU-20 | `feature/HU-20-detalle-app` | Sebastián | Justin |
+| HU-22 | `feature/HU-22-sin-conexion` | Sebastián | Francisco |
+| HU-21 (reserva) | `feature/HU-21-grafico-app` | Sebastián | Justin |
+| HU-09 | `feature/HU-09-grafico` | Francisco | Justin |
+| HU-10 | `feature/HU-10-r2` | Justin y Francisco | Sebastián |
+| HU-11 (reserva) | `feature/HU-11-coeficientes` | Francisco | Justin |
+| IT-02 | `feature/IT-02-despliegue` y `feature/IT-02-apk` | Justin | Francisco |
+| Manual de usuario | `feature/TI-00-manual-usuario` | Justin | Francisco |
+| Manual técnico | `feature/TI-00-manual-tecnico` | Justin | Sebastián |
+| Pruebas | `feature/TI-00-pruebas-sistema` | Francisco | Sebastián |
+| Cierre | `feature/TI-00-cierre-sprint3` | Francisco | Justin |
+
 ---
 
 ## Convención de commits
@@ -89,10 +110,10 @@ git config --global user.email "correo-de-su-github"
 
 1. Al terminar la última tarea de una historia, el responsable abre un Pull Request de la rama de la historia hacia `main`, con el título de la historia (p. ej. `HU-02: Registrar empresa`).
 2. **La revisión es obligatoria:** el revisor asignado en la tabla de ramas revisa el código, ejecuta las pruebas y aprueba (o pide cambios).
-3. Solo con la aprobación se integra con **Merge pull request** (sin squash, para conservar el autor de cada commit).
+3. Solo con la aprobación **el revisor** integra con **Create a merge commit** (sin squash, para conservar el autor de cada commit). El autor no integra su propio PR.
 4. Después de integrar, el resto del equipo actualiza su copia con `git checkout main && git pull`.
 
-La guía paso a paso de cada tarea está en [SPRINT2_EJECUCION.md](SPRINT2_EJECUCION.md) (Sprint 2). La del Sprint 1 queda en [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
+La guía paso a paso de cada tarea está en [SPRINT3_EJECUCION.md](SPRINT3_EJECUCION.md) (Sprint 3: app móvil, R², despliegue y manuales). Las anteriores quedan en [SPRINT2_EJECUCION.md](SPRINT2_EJECUCION.md) y [SPRINT1_EJECUCION.md](SPRINT1_EJECUCION.md).
 
 ---
 

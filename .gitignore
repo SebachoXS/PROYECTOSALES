@@ -34,3 +34,13 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Aplicación móvil (Android): configuración local, firma y compilados
+movil/.gradle/
+movil/local.properties
+movil/keystore.properties
+movil/.kotlin/
+*.jks
+*.keystore
+*.apk
+*.aab
