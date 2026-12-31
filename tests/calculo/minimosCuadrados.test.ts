@@ -60,7 +60,13 @@ describe("Caso 2 – Empresa Trimestral (n = 6)", () => {
     expect(aDecimales(a, 4)).toBe("195.4667");
     expect(aDecimales(b, 6)).toBe("14.342857");
     expect(aDecimales(a, 6)).toBe("195.466667");
-    expect(ecuacionTexto(a, b)).toBe("Y = 195,4667 + 14,3429X");
+    expect(ecuacionTexto(a, b)).toBe("Y = 195,47 + 14,34X");
+  });
+
+  it("muestra a y b con 2 decimales y la cuenta aplicada cuadra con lo que se ve", () => {
+    const { a, b } = calcularCoeficientes(CASO_2);
+    // 14,34 × 7 = 100,38 (no 100,4, que saldría de b exacto).
+    expect(ecuacionAplicada(a, b, 7)).toBe("Y = 195,47 + 14,34(7) = 195,47 + 100,38");
   });
 });
 

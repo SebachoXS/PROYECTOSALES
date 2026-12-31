@@ -5,8 +5,12 @@ import type { Coeficientes, Sumatorias } from "./tipos";
 // Precisión amplia para que a y b no pierdan dígitos; redondeo aritmético (Excel).
 Decimal.set({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
 
-/** Decimales con que se muestran a y b. */
-export const DECIMALES_COEFICIENTES = 4;
+/**
+ * Decimales con que se muestran a y b: 2, con redondeo half-up (pedido del
+ * ingeniero, 30/12/2026). El cálculo usa a y b exactos; solo se redondea al
+ * mostrar y en la API. Con los casos de prueba las unidades no cambian.
+ */
+export const DECIMALES_COEFICIENTES = 2;
 
 /** Sumatorias n, ΣX, ΣY, ΣX², ΣXY para los valores de X indicados. */
 function sumar(unidades: number[], xDe: (periodo: number) => number): Sumatorias {
@@ -126,18 +130,21 @@ export function ecuacionTexto(a: Decimal, b: Decimal): string {
 export function ecuacionAplicada(a: Decimal.Value, b: Decimal.Value, x: number): string {
   const coefA = new Decimal(a);
   const coefB = new Decimal(b);
-  const negativo = coefB.toDecimalPlaces(DECIMALES_COEFICIENTES, Decimal.ROUND_HALF_UP).isNegative();
+  // Texto coherente con lo que se ve: el producto usa b ya redondeado
+  // (11,14 × 7 = 77,98). Las unidades proyectadas salen del cálculo exacto.
+  const bMostrado = coefB.toDecimalPlaces(DECIMALES_COEFICIENTES, Decimal.ROUND_HALF_UP);
+  const negativo = bMostrado.isNegative();
   const operador = negativo ? "−" : "+";
   const textoA = textoNumero(coefA, DECIMALES_COEFICIENTES);
-  const textoB = textoNumero(coefB.abs(), DECIMALES_COEFICIENTES);
-  const producto = textoNumero(coefB.times(x).abs(), DECIMALES_COEFICIENTES);
+  const textoB = textoNumero(bMostrado.abs(), DECIMALES_COEFICIENTES);
+  const producto = textoNumero(bMostrado.times(x).abs(), DECIMALES_COEFICIENTES);
   return `Y = ${textoA} ${operador} ${textoB}(${x}) = ${textoA} ${operador} ${producto}`;
 }
 
 /**
  * Interpretación de la pendiente para el analista. `periodo` es el nombre del
  * período en singular ("mes", "trimestre"…), como en el Excel.
- * Supuesto: el signo se decide con b redondeado a 4 decimales (lo que se
+ * Supuesto: el signo se decide con b redondeado a 2 decimales (lo que se
  * muestra), para no decir "más" o "menos" cuando en pantalla aparece 0.
  */
 export function interpretacion(a: Decimal, b: Decimal, unidad: string, periodo = "período"): string {

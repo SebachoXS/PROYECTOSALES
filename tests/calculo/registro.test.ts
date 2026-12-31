@@ -84,12 +84,12 @@ describe("prepararCalculo", () => {
     if (!r.listo) throw new Error("debía estar listo");
     expect(r.calculo.paso).toBe(1);
     expect(r.calculo.historicos.map((h) => h.xCentrada)).toEqual([-5, -3, -1, 1, 3, 5]);
-    expect(r.calculo.ecuacion).toBe("Y = 195,4667 + 14,3429X");
-    expect(r.calculo.interpretacion).toBe("Cada mes se venden en promedio 14,3429 pares más");
+    expect(r.calculo.ecuacion).toBe("Y = 195,47 + 14,34X");
+    expect(r.calculo.interpretacion).toBe("Cada mes se venden en promedio 14,34 pares más");
     expect(r.calculo.a.toString()).toBe("195.466666666666666666666666666667");
     expect(r.calculo.b.toString()).toBe("14.342857142857142857142857142857");
     expect(r.calculo.paresImpares.paso).toBe(2);
-    expect(r.calculo.paresImpares.ecuacion).toBe("Y = 245,6667 + 7,1714X");
+    expect(r.calculo.paresImpares.ecuacion).toBe("Y = 245,67 + 7,17X");
     expect(r.calculo.periodos.map((p) => p.etiqueta)).toEqual(["Período 7", "Período 8", "Período 9", "Período 10"]);
     expect(r.calculo.total.toString()).toBe("1270");
   });
