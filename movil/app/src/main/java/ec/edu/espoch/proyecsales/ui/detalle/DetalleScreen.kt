@@ -3,6 +3,7 @@ package ec.edu.espoch.proyecsales.ui.detalle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,17 +16,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ec.edu.espoch.proyecsales.datos.api.PeriodoValorDto
-import ec.edu.espoch.proyecsales.datos.api.PresupuestoDto
 import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.ui.componentes.BarraSuperior
+import ec.edu.espoch.proyecsales.ui.componentes.ContenidoConsulta
+import ec.edu.espoch.proyecsales.ui.componentes.EstadoConsulta
 import ec.edu.espoch.proyecsales.ui.componentes.FilaDato
 import ec.edu.espoch.proyecsales.ui.componentes.Insignia
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
@@ -38,111 +38,113 @@ import ec.edu.espoch.proyecsales.util.decimalDeApi
 import ec.edu.espoch.proyecsales.util.formatearDecimal
 import ec.edu.espoch.proyecsales.util.formatearMoneda
 import ec.edu.espoch.proyecsales.util.formatearUnidades
-import ec.edu.espoch.proyecsales.util.nombrePeriodo
 
-/** Valor que se muestra para una línea o subcategoría: un período o el total. */
-data class ValorMostrado(val unidades: Long?, val ventas: String?, val valido: Boolean)
+const val NOTA_PROYECCION_NEGATIVA = "Proyección negativa: no se distribuye"
 
-/** null = "Total"; si no, la x del período elegido. */
-fun valorDe(periodos: List<PeriodoValorDto>, totalUnidades: Long, totalVentas: String, x: Int?): ValorMostrado {
-  if (x == null) return ValorMostrado(totalUnidades, totalVentas, valido = true)
-  val periodo = periodos.firstOrNull { it.x == x }
-  val valido = periodo?.unidades != null
-  return ValorMostrado(periodo?.unidades, periodo?.ventas, valido)
-}
-
-/** Detalle por línea, subcategoría y período (C.3). Muestra los totales tal como los envía la API. */
+/**
+ * Detalle por línea, subcategoría y período (C.3). Muestra los totales tal como los envía la API.
+ * `nombre` es el del escenario elegido, para el subtítulo mientras carga.
+ */
 @Composable
-fun DetalleScreen(presupuesto: PresupuestoDto, onAtras: () -> Unit, modifier: Modifier = Modifier) {
-  val esc = presupuesto.escenario
-  var periodoX by rememberSaveable { mutableStateOf<Int?>(null) }
-  val periodoElegido = presupuesto.totalesPorPeriodo.firstOrNull { it.x == periodoX }
-
+fun DetalleScreen(
+  nombre: String,
+  estado: EstadoConsulta<VistaDetalle>,
+  actualizando: Boolean,
+  onPeriodo: (Int?) -> Unit,
+  onReintentar: () -> Unit,
+  onActualizar: () -> Unit,
+  onAtras: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val escenario = (estado as? EstadoConsulta.Contenido)?.datos?.escenario
   Scaffold(
     modifier = modifier,
-    topBar = { BarraSuperior(titulo = "Detalle", subtitulo = "${esc.empresa} · ${esc.nombre}", onAtras = onAtras) },
+    topBar = {
+      BarraSuperior(
+        titulo = "Detalle",
+        subtitulo = escenario?.let { "${it.empresa} · ${it.nombre}" } ?: nombre,
+        onAtras = onAtras,
+      )
+    },
   ) { relleno ->
-    LazyColumn(
-      modifier = Modifier.fillMaxSize().padding(relleno),
-      contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    ContenidoConsulta(
+      estado = estado,
+      mensajeVacio = "",
+      onReintentar = onReintentar,
+      actualizando = actualizando,
+      onActualizar = onActualizar,
+      modifier = Modifier.padding(relleno),
+    ) { vista ->
+      ContenidoDetalle(vista, onPeriodo)
+    }
+  }
+}
+
+@Composable
+private fun ContenidoDetalle(vista: VistaDetalle, onPeriodo: (Int?) -> Unit) {
+  val esc = vista.escenario
+  LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = PaddingValues(16.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    item {
+      Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        vista.opciones.forEach { opcion ->
+          FilterChip(
+            selected = vista.periodoX == opcion.x,
+            onClick = { onPeriodo(opcion.x) },
+            label = { Text(opcion.nombre) },
+          )
+        }
+      }
+    }
+    if (vista.periodoNoValido) {
       item {
-        Row(
-          modifier = Modifier.horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          FilterChip(selected = periodoX == null, onClick = { periodoX = null }, label = { Text("Total") })
-          presupuesto.totalesPorPeriodo.forEach { p ->
-            FilterChip(
-              selected = periodoX == p.x,
-              onClick = { periodoX = p.x },
-              label = { Text(nombrePeriodo(p.x, p.etiqueta)) },
-            )
-          }
-        }
+        Text(
+          NOTA_PROYECCION_NEGATIVA,
+          color = Aviso,
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
       }
-      if (periodoElegido != null && periodoElegido.unidades == null) {
-        item {
-          Text("Proyección negativa: no se distribuye", color = Aviso, style = MaterialTheme.typography.bodyMedium)
-        }
-      }
-      items(presupuesto.lineas, key = { it.id }) { linea ->
-        val valor = valorDe(linea.periodos, linea.totalUnidades, linea.totalVentas, periodoX)
-        Tarjeta {
-          Column {
-            Text(linea.nombre, style = MaterialTheme.typography.titleMedium)
-            val precio =
-              if (linea.subcategorias.isEmpty()) {
-                " · precio ${formatearMoneda(decimalDeApi(linea.precio), esc.moneda)}"
-              } else {
-                "" // C.1: con subcategorías el precio de la línea no se usa.
-              }
-            Text(
-              "Participación ${porcentaje(linea.participacion)}$precio",
-              style = MaterialTheme.typography.bodySmall,
-              color = TextoSecundario,
-            )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            FilaDato("Unidades", unidades(valor, esc.unidadMedida))
-            FilaDato("Ventas", ventas(valor, esc.moneda))
-            linea.subcategorias.forEach { sub ->
-              val v = valorDe(sub.periodos, sub.totalUnidades, sub.totalVentas, periodoX)
-              Column(Modifier.padding(start = 12.dp, top = 8.dp)) {
-                Text(
-                  "${sub.nombre} · ${porcentaje(sub.participacion)} · precio " +
-                    formatearMoneda(decimalDeApi(sub.precio), esc.moneda),
-                  style = MaterialTheme.typography.labelLarge,
-                )
-                FilaDato("Unidades", unidades(v, esc.unidadMedida))
-                FilaDato("Ventas", ventas(v, esc.moneda))
-              }
+    }
+    items(vista.lineas, key = { it.id }) { linea ->
+      Tarjeta {
+        Column {
+          Text(linea.nombre, style = MaterialTheme.typography.titleMedium)
+          Text(descripcion(linea, esc.moneda), style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+          HorizontalDivider(Modifier.padding(vertical = 8.dp))
+          FilaDato("Unidades", unidades(linea.valor, esc.unidadMedida))
+          FilaDato("Ventas", ventas(linea.valor, esc.moneda))
+          linea.subcategorias.forEach { sub ->
+            Column(Modifier.padding(start = 12.dp, top = 8.dp)) {
+              Text(sub.nombre, style = MaterialTheme.typography.labelLarge)
+              Text(descripcion(sub, esc.moneda), style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+              FilaDato("Unidades", unidades(sub.valor, esc.unidadMedida))
+              FilaDato("Ventas", ventas(sub.valor, esc.moneda))
             }
           }
         }
       }
-      item {
-        val total =
-          if (periodoElegido == null) {
-            ValorMostrado(presupuesto.totalUnidades, presupuesto.totalVentas, true)
-          } else {
-            ValorMostrado(periodoElegido.unidades, periodoElegido.ventas, periodoElegido.unidades != null)
-          }
-        Tarjeta {
-          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val titulo = periodoElegido?.let { nombrePeriodo(it.x, it.etiqueta) } ?: "Total del presupuesto"
-            Text(titulo, style = MaterialTheme.typography.titleMedium)
-            FilaDato("Unidades", unidades(total, esc.unidadMedida), enfasis = true)
-            FilaDato("Ventas brutas", ventas(total, esc.moneda), enfasis = true)
-            HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            presupuesto.controles.forEach { control ->
-              Column(Modifier.padding(vertical = 2.dp)) {
-                Text(control.nombre, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
-                Insignia(
-                  if (control.cuadra) "Cuadra" else "No cuadra",
-                  if (control.cuadra) TipoEstado.BIEN else TipoEstado.ERROR,
-                )
-              }
+    }
+    item {
+      Tarjeta {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(vista.tituloTotal, style = MaterialTheme.typography.titleMedium)
+          FilaDato("Unidades", unidades(vista.total, esc.unidadMedida), enfasis = true)
+          FilaDato("Ventas brutas", ventas(vista.total, esc.moneda), enfasis = true)
+          if (vista.controles.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 6.dp))
+          vista.controles.forEach { control ->
+            Column(Modifier.padding(vertical = 2.dp)) {
+              Text(control.nombre, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+              Insignia(
+                if (control.cuadra) "Cuadra" else "No cuadra",
+                if (control.cuadra) TipoEstado.BIEN else TipoEstado.ERROR,
+              )
             }
           }
         }
@@ -151,8 +153,12 @@ fun DetalleScreen(presupuesto: PresupuestoDto, onAtras: () -> Unit, modifier: Mo
   }
 }
 
-private fun porcentaje(texto: String): String =
-  decimalDeApi(texto)?.let { formatearDecimal(it, 2) + " %" } ?: SIN_VALOR
+/** "Participación 45,00 % · precio 38,00 USD"; sin precio en una línea con subcategorías. */
+private fun descripcion(fila: FilaDetalle, moneda: String): String {
+  val participacion = decimalDeApi(fila.participacion)?.let { formatearDecimal(it, 2) + " %" } ?: SIN_VALOR
+  val precio = fila.precio?.let { " · precio " + formatearMoneda(decimalDeApi(it), moneda) }.orEmpty()
+  return "Participación $participacion$precio"
+}
 
 private fun unidades(v: ValorMostrado, unidad: String): String =
   if (!v.valido) SIN_VALOR else formatearUnidades(v.unidades, unidad)
@@ -160,14 +166,21 @@ private fun unidades(v: ValorMostrado, unidad: String): String =
 private fun ventas(v: ValorMostrado, moneda: String): String =
   if (!v.valido) SIN_VALOR else formatearMoneda(decimalDeApi(v.ventas), moneda)
 
-@Preview(name = "Detalle (caso 1)", showSystemUi = true)
 @Composable
-private fun VistaDetalle() {
-  TemaProyecSales { DetalleScreen(Ejemplo.presupuestoCaso1, onAtras = {}) }
+private fun VistaPrevia(vista: VistaDetalle) {
+  TemaProyecSales {
+    DetalleScreen(vista.escenario.nombre, EstadoConsulta.Contenido(vista, 0), false, {}, {}, {}, {})
+  }
 }
 
-@Preview(name = "Detalle (caso 3, subcategorías)", showSystemUi = true)
+@Preview(name = "Detalle (caso 1, total)", showSystemUi = true)
+@Composable
+private fun VistaDetalleTotal() {
+  VistaPrevia(vistaDetalle(Ejemplo.presupuestoCaso1, null))
+}
+
+@Preview(name = "Detalle (caso 3, junio)", showSystemUi = true)
 @Composable
 private fun VistaDetalleSubcategorias() {
-  TemaProyecSales { DetalleScreen(Ejemplo.presupuestoCaso3, onAtras = {}) }
+  VistaPrevia(vistaDetalle(Ejemplo.presupuestoCaso3, 6))
 }

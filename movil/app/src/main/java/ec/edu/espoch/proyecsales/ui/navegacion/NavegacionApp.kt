@@ -19,8 +19,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import ec.edu.espoch.proyecsales.ProyecSalesApp
 import ec.edu.espoch.proyecsales.datos.Repositorio
-import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.ui.detalle.DetalleScreen
+import ec.edu.espoch.proyecsales.ui.detalle.DetalleViewModel
 import ec.edu.espoch.proyecsales.ui.inicio.InicioScreen
 import ec.edu.espoch.proyecsales.ui.inicio.InicioViewModel
 import ec.edu.espoch.proyecsales.ui.login.EstadoSesion
@@ -34,7 +34,6 @@ import ec.edu.espoch.proyecsales.ui.resumen.ResumenViewModel
  * - Con sesión guardada abre Inicio; sin ella, el inicio de sesión.
  * - Ingresar, cerrar sesión o un token vencido crean una pila nueva: con Atrás no se vuelve
  *   a la pantalla anterior (ni a Inicio después de cerrar sesión, ni al login después de ingresar).
- * - Detalle muestra todavía los datos de ejemplo: lo conecta TI-20.1.
  */
 @Composable
 fun NavegacionApp() {
@@ -105,10 +104,18 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
           )
         }
         entry<RutaDetalle> { ruta ->
-          val presupuesto =
-            if (ruta.nombre.contains("Subcategor", ignoreCase = true)) Ejemplo.presupuestoCaso3
-            else Ejemplo.presupuestoCaso1
-          DetalleScreen(presupuesto = presupuesto, onAtras = { pila.removeLastOrNull() })
+          val detalleVm: DetalleViewModel = viewModel { DetalleViewModel(repositorio, ruta.escenarioId) }
+          val estado by detalleVm.estado.collectAsStateWithLifecycle()
+          val actualizando by detalleVm.actualizando.collectAsStateWithLifecycle()
+          DetalleScreen(
+            nombre = ruta.nombre,
+            estado = estado,
+            actualizando = actualizando,
+            onPeriodo = detalleVm::elegirPeriodo,
+            onReintentar = detalleVm::cargar,
+            onActualizar = detalleVm::actualizar,
+            onAtras = { pila.removeLastOrNull() },
+          )
         }
       },
   )
