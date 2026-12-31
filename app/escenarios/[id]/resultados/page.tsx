@@ -16,6 +16,8 @@ import { obtenerCalculo } from "@/lib/escenarios/calcular";
 import { formatearDecimal, formatearEntero, formatearFecha } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import Migas from "@/app/_componentes/Migas";
+import MotivosBloqueo from "../MotivosBloqueo";
+import PestanasCalculo from "../PestanasCalculo";
 import GraficoTendencia from "./GraficoTendencia";
 import TablaDistribucion from "./TablaDistribucion";
 import TablaProyeccion from "./TablaProyeccion";
@@ -110,53 +112,16 @@ export default async function ResultadosPage({
           </Link>
         </div>
       </div>
+      <PestanasCalculo escenarioId={escenario.id} activa="resultados" />
     </>
   );
 
   if (!calculo) {
     // CP-12, CP-11 y remanente negativo: se muestran todos los motivos a la vez.
-    const metaMotivo = (codigo: MotivoBloqueo["codigo"]) => {
-      if (codigo === "HISTORICOS_INVALIDOS") {
-        return {
-          etiqueta: "! Ventas históricas",
-          href: `/escenarios/${escenario.id}/historicos`,
-        };
-      }
-      return {
-        etiqueta: codigo === "REMANENTE_NEGATIVO" ? "! Reparto por línea" : "! Líneas de producto",
-        href: `/escenarios/${escenario.id}/lineas`,
-      };
-    };
-
     return (
       <>
         {encabezado}
-        <section className={`tarjeta ${estilos.bloqueo}`}>
-          <div className="tarjeta-cabecera">
-            <div>
-              <h2>No se puede calcular todavía</h2>
-              <p>
-                Corrija {motivosBloqueo.length === 1 ? "este motivo" : "estos motivos"} para obtener la ecuación y la
-                proyección.
-                {totalCalculos > 0 && " Los cálculos anteriores siguen guardados en el historial."}
-              </p>
-            </div>
-          </div>
-          <ul className={estilos.motivos}>
-            {motivosBloqueo.map((motivo, indice) => {
-              const meta = metaMotivo(motivo.codigo);
-              return (
-                <li key={`${motivo.codigo}-${indice}`}>
-                  <span className="insignia insignia-error">{meta.etiqueta}</span>
-                  <span>{motivo.mensaje}</span>
-                  <Link href={meta.href} className="boton boton-secundario boton-pequeno">
-                    Corregir
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <MotivosBloqueo escenarioId={escenario.id} motivos={motivosBloqueo} hayHistorial={totalCalculos > 0} />
       </>
     );
   }

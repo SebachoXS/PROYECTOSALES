@@ -85,6 +85,10 @@ export default async function FichaEscenarioPage({
               <IconoTendencia tamano={16} />
               Historial ({escenario._count.calculos})
             </Link>
+            <Link href={`/escenarios/${escenario.id}/resumen`} className="boton boton-secundario">
+              <IconoTabla tamano={16} />
+              Resumen
+            </Link>
             <Link href={`/escenarios/${escenario.id}/resultados`} className="boton boton-claro">
               <IconoGrafico tamano={16} />
               Calcular
