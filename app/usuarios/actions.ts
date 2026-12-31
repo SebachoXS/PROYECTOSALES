@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hashContrasena } from "@/lib/auth/contrasena";
+import { exigirAdministrador } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 import {
   validarCrearUsuario,
@@ -61,6 +62,7 @@ export async function crearUsuario(
   _estadoAnterior: EstadoFormularioUsuario,
   formData: FormData,
 ): Promise<EstadoFormularioUsuario> {
+  await exigirAdministrador();
   const { valores, contrasena } = leerFormulario(formData);
   const validacion = validarCrearUsuario({ ...valores, contrasena });
   if (!validacion.ok) {
@@ -135,6 +137,7 @@ export async function editarUsuario(
   _estadoAnterior: EstadoFormularioUsuario,
   formData: FormData,
 ): Promise<EstadoFormularioUsuario> {
+  await exigirAdministrador();
   const { valores, contrasena } = leerFormulario(formData);
   const validacion = validarEditarUsuario({ ...valores, contrasena });
   if (!validacion.ok) {

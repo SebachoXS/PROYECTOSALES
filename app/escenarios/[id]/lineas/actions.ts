@@ -5,6 +5,7 @@ import { registrarBitacora } from "@/lib/datos/bitacora";
 import { registrarCalculo, textoRegistro } from "@/lib/datos/calculos";
 import { LineaAjenaError, sincronizarLineas } from "@/lib/datos/lineas";
 import { prisma } from "@/lib/prisma";
+import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
 import {
   validarLineas,
   validarParticipacion,
@@ -27,8 +28,6 @@ export type ResultadoLineas = {
 };
 
 const SELECCION = { id: true, orden: true, nombre: true, participacion: true, precio: true } as const;
-
-// TI-16.3: falta exigirAccesoEmpresa(escenario.empresaId) en las dos actions (HU-16).
 
 /**
  * Guarda las líneas del nivel principal (parentId = null) del escenario en
@@ -60,6 +59,14 @@ async function guardarNivel(
   lineaId: string | null,
   filas: FilaLineaEntrada[],
 ): Promise<ResultadoLineas> {
+  // HU-16: vale para líneas y subcategorías, antes de validar o escribir.
+  const escenarioExistente = await prisma.escenario.findUnique({
+    where: { id: escenarioId },
+    select: { empresaId: true },
+  });
+  if (escenarioExistente) {
+    await exigirAccesoEmpresa(escenarioExistente.empresaId);
+  }
   const validacion = validarLineas(filas);
   if (!validacion.ok) {
     return {

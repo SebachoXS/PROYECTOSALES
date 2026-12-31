@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { resumirEntrada } from "@/lib/calculo/resumen";
 import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { formatearEntero } from "@/lib/formato";
+import { exigirSesion } from "@/lib/auth/sesion";
+import { filtroEmpresas } from "@/lib/auth/acceso";
 import Avatar from "@/app/_componentes/Avatar";
 import BotonEliminar from "@/app/_componentes/BotonEliminar";
 import { IconoCheck, IconoEdificio, IconoLapiz } from "@/app/_componentes/Iconos";
@@ -19,7 +21,9 @@ export default async function EmpresasPage({
   searchParams: Promise<{ eliminada?: string }>;
 }) {
   const { eliminada } = await searchParams;
+  const usuario = await exigirSesion();
   const empresas = await prisma.empresa.findMany({
+    where: filtroEmpresas(usuario),
     orderBy: { nombre: "asc" },
     include: {
       escenarios: {
