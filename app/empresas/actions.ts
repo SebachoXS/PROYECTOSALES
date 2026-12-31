@@ -3,6 +3,8 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { UsuarioSesion } from "@/lib/auth/acceso";
+import { exigirAccesoEmpresa, exigirSesion } from "@/lib/auth/sesion";
 import { registrarBitacora } from "@/lib/datos/bitacora";
 import { registrarCalculo } from "@/lib/datos/calculos";
 import { copiaEmpresa } from "@/lib/datos/copias";
@@ -42,6 +44,7 @@ function errorDuplicado(nombre: string): ErroresEmpresa {
 async function guardarEmpresa(
   valores: DatosEmpresa,
   id?: string,
+  usuario?: UsuarioSesion,
 ): Promise<ErroresEmpresa | null> {
   const validacion = validarEmpresa(valores);
   if (!validacion.ok) return validacion.errores;
@@ -80,6 +83,11 @@ async function guardarEmpresa(
         }
       } else {
         const creada = await tx.empresa.create({ data });
+        if (usuario?.rol === "ANALISTA") {
+          await tx.usuarioEmpresa.create({
+            data: { usuarioId: usuario.id, empresaId: creada.id },
+          });
+        }
         await registrarBitacora(tx, {
           accion: "CREAR",
           entidad: "EMPRESA",
@@ -104,8 +112,9 @@ export async function crearEmpresa(
   _estadoAnterior: EstadoFormularioEmpresa,
   formData: FormData,
 ): Promise<EstadoFormularioEmpresa> {
+  const usuario = await exigirSesion();
   const valores = leerFormulario(formData);
-  const errores = await guardarEmpresa(valores);
+  const errores = await guardarEmpresa(valores, undefined, usuario);
   if (errores) return { ok: false, errores, valores };
 
   revalidatePath("/empresas");
@@ -117,6 +126,7 @@ export async function editarEmpresa(
   _estadoAnterior: EstadoFormularioEmpresa,
   formData: FormData,
 ): Promise<EstadoFormularioEmpresa> {
+  await exigirAccesoEmpresa(id);
   const valores = leerFormulario(formData);
   const errores = await guardarEmpresa(valores, id);
   if (errores) return { ok: false, errores, valores };
@@ -132,6 +142,7 @@ export async function editarEmpresa(
  * completa de todo lo eliminado.
  */
 export async function eliminarEmpresa(id: string): Promise<void> {
+  await exigirAccesoEmpresa(id);
   await prisma.$transaction(async (tx) => {
     const copia = await copiaEmpresa(tx, id);
     // Si ya no existe, no hay nada que eliminar.

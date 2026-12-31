@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { registrarBitacora } from "@/lib/datos/bitacora";
 import { registrarCalculo, textoRegistro } from "@/lib/datos/calculos";
 import { prisma } from "@/lib/prisma";
+import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
 import {
   validarLineas,
   validarParticipacion,
@@ -32,6 +33,13 @@ export async function guardarLineas(
   escenarioId: string,
   filas: FilaLineaEntrada[],
 ): Promise<ResultadoLineas> {
+  const escenarioExistente = await prisma.escenario.findUnique({
+    where: { id: escenarioId },
+    select: { empresaId: true },
+  });
+  if (escenarioExistente) {
+    await exigirAccesoEmpresa(escenarioExistente.empresaId);
+  }
   const validacion = validarLineas(filas);
   if (!validacion.ok) {
     return {

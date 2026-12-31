@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
+import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
 import { resumirEscenario } from "@/lib/calculo/resumen";
 import { formatearEntero } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
@@ -31,6 +32,7 @@ export default async function FichaEmpresaPage({
 }) {
   const { id } = await params;
   const { eliminado } = await searchParams;
+  await exigirAccesoEmpresa(id);
   const empresa = await prisma.empresa.findUnique({
     where: { id },
     include: {
