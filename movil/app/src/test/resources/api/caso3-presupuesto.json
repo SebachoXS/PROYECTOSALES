@@ -1,0 +1,200 @@
+{
+  "escenario": {
+    "id": "id-5",
+    "nombre": "Caso 3 - Subcategorías",
+    "empresa": "Calzados Andinos",
+    "unidadMedida": "pares",
+    "moneda": "USD",
+    "tipoPeriodo": "MENSUAL",
+    "horizonte": 3
+  },
+  "lineas": [
+    {
+      "id": "id-9",
+      "nombre": "Damas",
+      "participacion": "45.00",
+      "precio": "38.00",
+      "periodos": [
+        {
+          "x": 6,
+          "unidades": 558,
+          "ventas": "21750.00"
+        },
+        {
+          "x": 7,
+          "unidades": 594,
+          "ventas": "23160.00"
+        },
+        {
+          "x": 8,
+          "unidades": 630,
+          "ventas": "24570.00"
+        }
+      ],
+      "totalUnidades": 1782,
+      "totalVentas": "69480.00",
+      "subcategorias": [
+        {
+          "id": "id-10",
+          "nombre": "Botas",
+          "participacion": "30.00",
+          "precio": "55.00",
+          "periodos": [
+            {
+              "x": 6,
+              "unidades": 167,
+              "ventas": "9185.00"
+            },
+            {
+              "x": 7,
+              "unidades": 178,
+              "ventas": "9790.00"
+            },
+            {
+              "x": 8,
+              "unidades": 189,
+              "ventas": "10395.00"
+            }
+          ],
+          "totalUnidades": 534,
+          "totalVentas": "29370.00"
+        },
+        {
+          "id": "id-11",
+          "nombre": "Casual",
+          "participacion": "50.00",
+          "precio": "35.00",
+          "periodos": [
+            {
+              "x": 6,
+              "unidades": 279,
+              "ventas": "9765.00"
+            },
+            {
+              "x": 7,
+              "unidades": 297,
+              "ventas": "10395.00"
+            },
+            {
+              "x": 8,
+              "unidades": 315,
+              "ventas": "11025.00"
+            }
+          ],
+          "totalUnidades": 891,
+          "totalVentas": "31185.00"
+        },
+        {
+          "id": "id-12",
+          "nombre": "Sandalias",
+          "participacion": "20.00",
+          "precio": "25.00",
+          "periodos": [
+            {
+              "x": 6,
+              "unidades": 112,
+              "ventas": "2800.00"
+            },
+            {
+              "x": 7,
+              "unidades": 119,
+              "ventas": "2975.00"
+            },
+            {
+              "x": 8,
+              "unidades": 126,
+              "ventas": "3150.00"
+            }
+          ],
+          "totalUnidades": 357,
+          "totalVentas": "8925.00"
+        }
+      ]
+    },
+    {
+      "id": "id-13",
+      "nombre": "Caballeros",
+      "participacion": "35.00",
+      "precio": "45.00",
+      "periodos": [
+        {
+          "x": 6,
+          "unidades": 434,
+          "ventas": "19530.00"
+        },
+        {
+          "x": 7,
+          "unidades": 462,
+          "ventas": "20790.00"
+        },
+        {
+          "x": 8,
+          "unidades": 490,
+          "ventas": "22050.00"
+        }
+      ],
+      "totalUnidades": 1386,
+      "totalVentas": "62370.00",
+      "subcategorias": []
+    },
+    {
+      "id": "id-14",
+      "nombre": "Niños",
+      "participacion": "20.00",
+      "precio": "28.00",
+      "periodos": [
+        {
+          "x": 6,
+          "unidades": 248,
+          "ventas": "6944.00"
+        },
+        {
+          "x": 7,
+          "unidades": 264,
+          "ventas": "7392.00"
+        },
+        {
+          "x": 8,
+          "unidades": 280,
+          "ventas": "7840.00"
+        }
+      ],
+      "totalUnidades": 792,
+      "totalVentas": "22176.00",
+      "subcategorias": []
+    }
+  ],
+  "totalesPorPeriodo": [
+    {
+      "x": 6,
+      "unidades": 1240,
+      "ventas": "48224.00"
+    },
+    {
+      "x": 7,
+      "unidades": 1320,
+      "ventas": "51342.00"
+    },
+    {
+      "x": 8,
+      "unidades": 1400,
+      "ventas": "54460.00"
+    }
+  ],
+  "totalUnidades": 3960,
+  "totalVentas": "154026.00",
+  "controles": [
+    {
+      "nombre": "Suma de líneas = total proyectado",
+      "cuadra": true
+    },
+    {
+      "nombre": "Subcategorías de Damas = unidades de la línea",
+      "cuadra": true
+    },
+    {
+      "nombre": "Ventas por líneas = ventas por períodos",
+      "cuadra": true
+    }
+  ]
+}

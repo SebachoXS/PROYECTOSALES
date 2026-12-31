@@ -1,0 +1,37 @@
+{
+  "escenario": {
+    "id": "id-4",
+    "nombre": "Caso 1 - Sprint Review",
+    "empresa": "Calzados Andinos",
+    "unidadMedida": "pares",
+    "moneda": "USD",
+    "tipoPeriodo": "MENSUAL",
+    "horizonte": 3
+  },
+  "coeficientes": {
+    "a": "760.00",
+    "b": "80.00"
+  },
+  "ecuacion": "Y = 760 + 80X",
+  "interpretacion": "Cada mes se venden en promedio 80 pares más",
+  "r2": null,
+  "periodos": [
+    {
+      "x": 6,
+      "unidades": 1240,
+      "valida": true
+    },
+    {
+      "x": 7,
+      "unidades": 1320,
+      "valida": true
+    },
+    {
+      "x": 8,
+      "unidades": 1400,
+      "valida": true
+    }
+  ],
+  "totalUnidades": 3960,
+  "advertencias": []
+}

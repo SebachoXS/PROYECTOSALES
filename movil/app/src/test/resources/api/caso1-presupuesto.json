@@ -1,0 +1,120 @@
+{
+  "escenario": {
+    "id": "id-4",
+    "nombre": "Caso 1 - Sprint Review",
+    "empresa": "Calzados Andinos",
+    "unidadMedida": "pares",
+    "moneda": "USD",
+    "tipoPeriodo": "MENSUAL",
+    "horizonte": 3
+  },
+  "lineas": [
+    {
+      "id": "id-6",
+      "nombre": "Damas",
+      "participacion": "45.00",
+      "precio": "38.00",
+      "periodos": [
+        {
+          "x": 6,
+          "unidades": 558,
+          "ventas": "21204.00"
+        },
+        {
+          "x": 7,
+          "unidades": 594,
+          "ventas": "22572.00"
+        },
+        {
+          "x": 8,
+          "unidades": 630,
+          "ventas": "23940.00"
+        }
+      ],
+      "totalUnidades": 1782,
+      "totalVentas": "67716.00",
+      "subcategorias": []
+    },
+    {
+      "id": "id-7",
+      "nombre": "Caballeros",
+      "participacion": "35.00",
+      "precio": "45.00",
+      "periodos": [
+        {
+          "x": 6,
+          "unidades": 434,
+          "ventas": "19530.00"
+        },
+        {
+          "x": 7,
+          "unidades": 462,
+          "ventas": "20790.00"
+        },
+        {
+          "x": 8,
+          "unidades": 490,
+          "ventas": "22050.00"
+        }
+      ],
+      "totalUnidades": 1386,
+      "totalVentas": "62370.00",
+      "subcategorias": []
+    },
+    {
+      "id": "id-8",
+      "nombre": "Niños",
+      "participacion": "20.00",
+      "precio": "28.00",
+      "periodos": [
+        {
+          "x": 6,
+          "unidades": 248,
+          "ventas": "6944.00"
+        },
+        {
+          "x": 7,
+          "unidades": 264,
+          "ventas": "7392.00"
+        },
+        {
+          "x": 8,
+          "unidades": 280,
+          "ventas": "7840.00"
+        }
+      ],
+      "totalUnidades": 792,
+      "totalVentas": "22176.00",
+      "subcategorias": []
+    }
+  ],
+  "totalesPorPeriodo": [
+    {
+      "x": 6,
+      "unidades": 1240,
+      "ventas": "47678.00"
+    },
+    {
+      "x": 7,
+      "unidades": 1320,
+      "ventas": "50754.00"
+    },
+    {
+      "x": 8,
+      "unidades": 1400,
+      "ventas": "53830.00"
+    }
+  ],
+  "totalUnidades": 3960,
+  "totalVentas": "152262.00",
+  "controles": [
+    {
+      "nombre": "Suma de líneas = total proyectado",
+      "cuadra": true
+    },
+    {
+      "nombre": "Ventas por líneas = ventas por períodos",
+      "cuadra": true
+    }
+  ]
+}

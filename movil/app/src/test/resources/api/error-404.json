@@ -1,0 +1,6 @@
+{
+  "error": {
+    "codigo": "NO_ENCONTRADO",
+    "mensaje": "El escenario no existe."
+  }
+}

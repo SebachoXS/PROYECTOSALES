@@ -1,0 +1,22 @@
+{
+  "datos": [
+    {
+      "id": "id-3",
+      "nombre": "Base",
+      "tipoPeriodo": "MENSUAL",
+      "horizonte": 4
+    },
+    {
+      "id": "id-4",
+      "nombre": "Caso 1 - Sprint Review",
+      "tipoPeriodo": "MENSUAL",
+      "horizonte": 3
+    },
+    {
+      "id": "id-5",
+      "nombre": "Caso 3 - Subcategorías",
+      "tipoPeriodo": "MENSUAL",
+      "horizonte": 3
+    }
+  ]
+}
