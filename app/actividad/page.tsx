@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NOMBRES_ACCION, type AccionBitacora } from "@/lib/datos/bitacora";
 import { formatearFecha } from "@/lib/formato";
+import { exigirSesion } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 import { IconoCapas } from "@/app/_componentes/Iconos";
 
@@ -17,9 +18,13 @@ const CLASE_ACCION: Partial<Record<AccionBitacora, string>> = {
 };
 
 export default async function ActividadPage() {
+  const sesion = await exigirSesion();
+  // El administrador ve todo; los demás, solo la actividad de sus empresas.
+  const filtro =
+    sesion.rol === "ADMINISTRADOR" ? {} : { empresaId: { in: sesion.empresaIds } };
   const [registros, total, empresas, escenarios] = await Promise.all([
-    prisma.bitacora.findMany({ orderBy: { fecha: "desc" }, take: LIMITE }),
-    prisma.bitacora.count(),
+    prisma.bitacora.findMany({ where: filtro, orderBy: { fecha: "desc" }, take: LIMITE }),
+    prisma.bitacora.count({ where: filtro }),
     prisma.empresa.findMany({ select: { id: true } }),
     prisma.escenario.findMany({ select: { id: true } }),
   ]);

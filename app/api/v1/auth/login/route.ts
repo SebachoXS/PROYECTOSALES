@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { verificarContrasena } from "@/lib/auth/contrasena";
+import { verificarCredenciales } from "@/lib/auth/contrasena";
 import { firmarToken } from "@/lib/auth/token";
 import { respuestaError } from "@/lib/api/respuestas";
 import { prisma } from "@/lib/prisma";
@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 
 const esquemaLogin = z.object({
-  correo: z.string().email("El correo no es válido."),
+  correo: z.string().trim().toLowerCase().email("El correo no es válido."),
   contrasena: z.string().min(1, "La contraseña es obligatoria."),
 });
 
@@ -31,14 +31,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const correo = resultado.data.correo.trim().toLowerCase();
+  const correo = resultado.data.correo;
   const usuario = await prisma.usuario.findUnique({
     where: { email: correo },
   });
 
-  const contrasenaValida =
-    usuario !== null &&
-    (await verificarContrasena(resultado.data.contrasena, usuario.passwordHash));
+  const contrasenaValida = await verificarCredenciales(
+    resultado.data.contrasena,
+    usuario?.passwordHash ?? null,
+  );
 
   if (!usuario || !contrasenaValida) {
     return respuestaError(

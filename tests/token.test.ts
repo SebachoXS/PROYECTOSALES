@@ -49,7 +49,10 @@ describe("token JWT", () => {
   it("rechaza tokens alterados", async () => {
     process.env.JWT_SECRET = secretoValido;
     const token = await firmarToken({ id: "usuario-1" });
-    const alterado = `${token.slice(0, -1)}${token.endsWith("a") ? "b" : "a"}`;
+    // Se cambia un carácter del medio de la firma: el último solo guarda 2 bits
+    // útiles y a veces el cambio no altera la firma (la prueba fallaba al azar).
+    const i = token.length - 10;
+    const alterado = `${token.slice(0, i)}${token[i] === "a" ? "b" : "a"}${token.slice(i + 1)}`;
 
     await expect(verificarToken(alterado)).resolves.toEqual({
       valido: false,

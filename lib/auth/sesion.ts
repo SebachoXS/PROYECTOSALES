@@ -41,6 +41,12 @@ export async function exigirSesion(): Promise<UsuarioSesion> {
     redirect("/login");
   }
 
+  // El gerente solo consulta por la API. Su token también es válido como
+  // cookie, así que se rechaza aquí y no solo en el formulario de login.
+  if (usuario.rol === "GERENTE") {
+    redirect("/login?error=gerente");
+  }
+
   return {
     id: usuario.id,
     nombre: usuario.nombre,
