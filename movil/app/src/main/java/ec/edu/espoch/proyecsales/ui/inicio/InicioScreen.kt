@@ -3,6 +3,7 @@ package ec.edu.espoch.proyecsales.ui.inicio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,16 +21,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ec.edu.espoch.proyecsales.datos.Mensajes
+import ec.edu.espoch.proyecsales.datos.Resultado
+import ec.edu.espoch.proyecsales.datos.TipoError
 import ec.edu.espoch.proyecsales.datos.api.EmpresaDto
 import ec.edu.espoch.proyecsales.datos.api.EscenarioDto
 import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.ui.componentes.BarraSuperior
+import ec.edu.espoch.proyecsales.ui.componentes.ContenidoConsulta
+import ec.edu.espoch.proyecsales.ui.componentes.EstadoConsulta
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
 import ec.edu.espoch.proyecsales.ui.tema.ErrorRojo
 import ec.edu.espoch.proyecsales.ui.tema.Primario
 import ec.edu.espoch.proyecsales.ui.tema.Superficie
 import ec.edu.espoch.proyecsales.ui.tema.TemaProyecSales
 import ec.edu.espoch.proyecsales.ui.tema.TextoSecundario
+
+const val SIN_EMPRESAS = "No tienes empresas asignadas. Pídelas al administrador."
+const val SIN_ESCENARIOS = "Esta empresa todavía no tiene escenarios."
 
 /**
  * Inicio: empresas del usuario y, al tocar una, sus escenarios (C.3).
@@ -38,15 +47,14 @@ import ec.edu.espoch.proyecsales.ui.tema.TextoSecundario
 @Composable
 fun InicioScreen(
   nombreUsuario: String,
-  empresas: List<EmpresaDto>,
-  empresaAbiertaId: String?,
-  escenarios: List<EscenarioDto>,
+  estado: EstadoInicio,
   onEmpresa: (EmpresaDto) -> Unit,
   onEscenario: (EscenarioDto) -> Unit,
+  onReintentar: () -> Unit,
+  onReintentarEscenarios: () -> Unit,
+  onActualizar: () -> Unit,
   onCerrarSesion: () -> Unit,
   modifier: Modifier = Modifier,
-  cargandoEscenarios: Boolean = false,
-  errorEscenarios: String? = null,
 ) {
   Scaffold(
     modifier = modifier,
@@ -58,70 +66,98 @@ fun InicioScreen(
       )
     },
   ) { relleno ->
-    LazyColumn(
-      modifier = Modifier.fillMaxSize().padding(relleno),
-      contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      item {
-        Text("Tus empresas", style = MaterialTheme.typography.titleMedium)
-      }
-      if (empresas.isEmpty()) {
-        item {
-          Tarjeta { Text("No tienes empresas asignadas. Pídelas al administrador.") }
-        }
-      }
-      items(empresas, key = { it.id }) { empresa ->
-        val abierta = empresa.id == empresaAbiertaId
-        Tarjeta {
-          Column {
-            Row(
-              modifier =
-                Modifier.fillMaxWidth()
-                  .clickable(role = Role.Button, onClickLabel = "Ver escenarios") { onEmpresa(empresa) },
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Column(Modifier.weight(1f)) {
-                Text(empresa.nombre, style = MaterialTheme.typography.titleMedium)
-                Text(
-                  "Unidad: ${empresa.unidadMedida} · Moneda: ${empresa.moneda}",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = TextoSecundario,
-                )
-              }
-              Text(if (abierta) "▴" else "▾", color = TextoSecundario)
-            }
-            if (abierta) {
-              HorizontalDivider(Modifier.padding(vertical = 10.dp))
-              when {
-                cargandoEscenarios -> Text("Cargando escenarios…", color = TextoSecundario)
-                errorEscenarios != null -> Text(errorEscenarios, color = ErrorRojo)
-                escenarios.isEmpty() -> Text("Esta empresa todavía no tiene escenarios.", color = TextoSecundario)
-              }
-              escenarios.forEach { escenario ->
-                Row(
-                  modifier =
-                    Modifier.fillMaxWidth()
-                      .clickable(role = Role.Button, onClickLabel = "Ver resumen") { onEscenario(escenario) }
-                      .padding(vertical = 10.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Column(Modifier.weight(1f)) {
-                    Text(escenario.nombre, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                      "${nombreTipoPeriodo(escenario.tipoPeriodo)} · horizonte ${escenario.horizonte}",
-                      style = MaterialTheme.typography.bodySmall,
-                      color = TextoSecundario,
-                    )
-                  }
-                  Text("Ver ›", color = Primario, style = MaterialTheme.typography.labelLarge)
-                }
-              }
-            }
-          }
+    ContenidoConsulta(
+      estado = estado.empresas,
+      mensajeVacio = SIN_EMPRESAS,
+      onReintentar = onReintentar,
+      actualizando = estado.actualizando,
+      onActualizar = onActualizar,
+      modifier = Modifier.padding(relleno),
+    ) { empresas ->
+      LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        item { Text("Tus empresas", style = MaterialTheme.typography.titleMedium) }
+        items(empresas, key = { it.id }) { empresa ->
+          val abierta = empresa.id == estado.empresaAbiertaId
+          TarjetaEmpresa(
+            empresa = empresa,
+            escenarios = if (abierta) estado.escenarios else null,
+            onEmpresa = { onEmpresa(empresa) },
+            onEscenario = onEscenario,
+            onReintentarEscenarios = onReintentarEscenarios,
+          )
         }
       }
     }
+  }
+}
+
+@Composable
+private fun TarjetaEmpresa(
+  empresa: EmpresaDto,
+  escenarios: EstadoConsulta<List<EscenarioDto>>?,
+  onEmpresa: () -> Unit,
+  onEscenario: (EscenarioDto) -> Unit,
+  onReintentarEscenarios: () -> Unit,
+) {
+  Tarjeta {
+    Column {
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = if (escenarios == null) "Ver escenarios" else "Ocultar escenarios") {
+              onEmpresa()
+            },
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(Modifier.weight(1f)) {
+          Text(empresa.nombre, style = MaterialTheme.typography.titleMedium)
+          Text(
+            "Unidad: ${empresa.unidadMedida} · Moneda: ${empresa.moneda}",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextoSecundario,
+          )
+        }
+        Text(if (escenarios != null) "▴" else "▾", color = TextoSecundario)
+      }
+      if (escenarios != null) {
+        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+        when (escenarios) {
+          EstadoConsulta.Cargando -> Text("Cargando escenarios…", color = TextoSecundario)
+          EstadoConsulta.Vacio -> Text(SIN_ESCENARIOS, color = TextoSecundario)
+          is EstadoConsulta.Error ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text(escenarios.error.mensaje, color = ErrorRojo, modifier = Modifier.weight(1f))
+              TextButton(onClick = onReintentarEscenarios) { Text("Reintentar") }
+            }
+          is EstadoConsulta.Contenido -> escenarios.datos.forEach { FilaEscenario(it, onEscenario) }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun FilaEscenario(escenario: EscenarioDto, onEscenario: (EscenarioDto) -> Unit) {
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .clickable(role = Role.Button, onClickLabel = "Ver resumen") { onEscenario(escenario) }
+        .padding(vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(Modifier.weight(1f)) {
+      Text(escenario.nombre, style = MaterialTheme.typography.bodyLarge)
+      Text(
+        "${nombreTipoPeriodo(escenario.tipoPeriodo)} · horizonte ${escenario.horizonte}",
+        style = MaterialTheme.typography.bodySmall,
+        color = TextoSecundario,
+      )
+    }
+    Text("Ver ›", color = Primario, style = MaterialTheme.typography.labelLarge)
   }
 }
 
@@ -135,19 +171,35 @@ fun nombreTipoPeriodo(tipo: String): String =
     else -> tipo.lowercase().replaceFirstChar { it.uppercase() }
   }
 
+@Composable
+private fun VistaInicioCon(estado: EstadoInicio) {
+  TemaProyecSales {
+    InicioScreen(Ejemplo.usuario.nombre, estado, {}, {}, {}, {}, {}, {})
+  }
+}
+
 @Preview(name = "Inicio", showSystemUi = true)
 @Composable
 private fun VistaInicio() {
-  TemaProyecSales {
-    val empresa = Ejemplo.empresas.first()
-    InicioScreen(
-      nombreUsuario = Ejemplo.usuario.nombre,
-      empresas = Ejemplo.empresas,
-      empresaAbiertaId = empresa.id,
-      escenarios = Ejemplo.escenarios,
-      onEmpresa = {},
-      onEscenario = {},
-      onCerrarSesion = {},
+  VistaInicioCon(
+    EstadoInicio(
+      empresas = EstadoConsulta.Contenido(Ejemplo.empresas, 0),
+      empresaAbiertaId = Ejemplo.empresas.first().id,
+      escenarios = EstadoConsulta.Contenido(Ejemplo.escenarios, 0),
     )
-  }
+  )
+}
+
+@Preview(name = "Inicio: sin empresas", showSystemUi = true)
+@Composable
+private fun VistaSinEmpresas() {
+  VistaInicioCon(EstadoInicio(empresas = EstadoConsulta.Vacio))
+}
+
+@Preview(name = "Inicio: sin conexión", showSystemUi = true)
+@Composable
+private fun VistaSinConexion() {
+  VistaInicioCon(
+    EstadoInicio(empresas = EstadoConsulta.Error(Resultado.Error(TipoError.SIN_CONEXION, Mensajes.SIN_CONEXION)))
+  )
 }

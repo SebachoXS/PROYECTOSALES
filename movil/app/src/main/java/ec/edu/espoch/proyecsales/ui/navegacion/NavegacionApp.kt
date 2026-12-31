@@ -1,22 +1,14 @@
 package ec.edu.espoch.proyecsales.ui.navegacion
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -35,14 +27,14 @@ import ec.edu.espoch.proyecsales.ui.login.EstadoSesion
 import ec.edu.espoch.proyecsales.ui.login.LoginScreen
 import ec.edu.espoch.proyecsales.ui.login.SesionViewModel
 import ec.edu.espoch.proyecsales.ui.resumen.ResumenScreen
-import ec.edu.espoch.proyecsales.ui.tema.ErrorRojo
+import ec.edu.espoch.proyecsales.ui.resumen.ResumenViewModel
 
 /**
  * Navegación de la app.
  * - Con sesión guardada abre Inicio; sin ella, el inicio de sesión.
  * - Ingresar, cerrar sesión o un token vencido crean una pila nueva: con Atrás no se vuelve
  *   a la pantalla anterior (ni a Inicio después de cerrar sesión, ni al login después de ingresar).
- * - Resumen y Detalle muestran todavía los datos de ejemplo: los conectan TI-19.1 y TI-20.1.
+ * - Detalle muestra todavía los datos de ejemplo: lo conecta TI-20.1.
  */
 @Composable
 fun NavegacionApp() {
@@ -86,27 +78,27 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
         entry<RutaInicio> {
           val inicioVm: InicioViewModel = viewModel { InicioViewModel(repositorio) }
           val estado by inicioVm.estado.collectAsStateWithLifecycle()
-          val error = estado.error
-          when {
-            estado.cargando -> Cargando()
-            error != null -> ErrorConReintento(error, inicioVm::cargarEmpresas, onCerrarSesion)
-            else ->
-              InicioScreen(
-                nombreUsuario = nombreUsuario,
-                empresas = estado.empresas,
-                empresaAbiertaId = estado.empresaAbiertaId,
-                escenarios = estado.escenarios,
-                cargandoEscenarios = estado.cargandoEscenarios,
-                errorEscenarios = estado.errorEscenarios,
-                onEmpresa = inicioVm::alternarEmpresa,
-                onEscenario = { pila.add(RutaResumen(it.id, it.nombre)) },
-                onCerrarSesion = onCerrarSesion,
-              )
-          }
+          InicioScreen(
+            nombreUsuario = nombreUsuario,
+            estado = estado,
+            onEmpresa = inicioVm::alternarEmpresa,
+            onEscenario = { pila.add(RutaResumen(it.id, it.nombre)) },
+            onReintentar = inicioVm::cargarEmpresas,
+            onReintentarEscenarios = inicioVm::reintentarEscenarios,
+            onActualizar = inicioVm::actualizar,
+            onCerrarSesion = onCerrarSesion,
+          )
         }
         entry<RutaResumen> { ruta ->
+          val resumenVm: ResumenViewModel = viewModel { ResumenViewModel(repositorio, ruta.escenarioId) }
+          val estado by resumenVm.estado.collectAsStateWithLifecycle()
+          val actualizando by resumenVm.actualizando.collectAsStateWithLifecycle()
           ResumenScreen(
-            resumen = Ejemplo.resumenCaso1,
+            nombre = ruta.nombre,
+            estado = estado,
+            actualizando = actualizando,
+            onReintentar = resumenVm::cargar,
+            onActualizar = resumenVm::actualizar,
             onVerDetalle = { pila.add(RutaDetalle(ruta.escenarioId, ruta.nombre)) },
             onVerGrafico = {}, // HU-21 (reserva).
             onAtras = { pila.removeLastOrNull() },
@@ -125,18 +117,4 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
 @Composable
 private fun Cargando() {
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-}
-
-/** Error al cargar Inicio. TI-19.1 lo reemplaza por el componente común EstadoConsulta. */
-@Composable
-private fun ErrorConReintento(mensaje: String, onReintentar: () -> Unit, onCerrarSesion: () -> Unit) {
-  Column(
-    modifier = Modifier.fillMaxSize().padding(24.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Text(mensaje, color = ErrorRojo, textAlign = TextAlign.Center)
-    Button(onClick = onReintentar) { Text("Reintentar") }
-    TextButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
-  }
 }

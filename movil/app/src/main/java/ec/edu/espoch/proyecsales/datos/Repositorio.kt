@@ -28,6 +28,19 @@ import kotlinx.serialization.SerializationException
 import okhttp3.ResponseBody
 import retrofit2.Response
 
+/** Las cinco consultas de C.3. Los ViewModel dependen de esto; sus pruebas usan un repositorio falso. */
+interface Consultas {
+  suspend fun empresas(): Resultado<List<EmpresaDto>>
+
+  suspend fun escenarios(empresaId: String): Resultado<List<EscenarioDto>>
+
+  suspend fun resumen(escenarioId: String): Resultado<ResumenDto>
+
+  suspend fun presupuesto(escenarioId: String): Resultado<PresupuestoDto>
+
+  suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto>
+}
+
 /**
  * Única puerta de la app hacia la API y la sesión guardada (C.3).
  * Las pantallas no llaman a Retrofit: pasan por aquí.
@@ -38,7 +51,7 @@ class Repositorio(
   private val token: TokenActual,
   private val reloj: () -> Long = System::currentTimeMillis,
   private val io: CoroutineDispatcher = Dispatchers.IO,
-) {
+) : Consultas {
   private val _sesionExpirada = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
   /** Avisa cuando la API rechaza el token (401 de sesión): la app vuelve al inicio de sesión. */
@@ -70,22 +83,22 @@ class Repositorio(
     almacen.borrar()
   }
 
-  suspend fun empresas(): Resultado<List<EmpresaDto>> =
+  override suspend fun empresas(): Resultado<List<EmpresaDto>> =
     consultar("empresas", ListaDto.serializer(EmpresaDto.serializer())) { api.empresas() }.datosDeLista()
 
-  suspend fun escenarios(empresaId: String): Resultado<List<EscenarioDto>> =
+  override suspend fun escenarios(empresaId: String): Resultado<List<EscenarioDto>> =
     consultar("escenarios:$empresaId", ListaDto.serializer(EscenarioDto.serializer())) {
         api.escenarios(empresaId)
       }
       .datosDeLista()
 
-  suspend fun resumen(escenarioId: String): Resultado<ResumenDto> =
+  override suspend fun resumen(escenarioId: String): Resultado<ResumenDto> =
     consultar("resumen:$escenarioId", ResumenDto.serializer()) { api.resumen(escenarioId) }
 
-  suspend fun presupuesto(escenarioId: String): Resultado<PresupuestoDto> =
+  override suspend fun presupuesto(escenarioId: String): Resultado<PresupuestoDto> =
     consultar("presupuesto:$escenarioId", PresupuestoDto.serializer()) { api.presupuesto(escenarioId) }
 
-  suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto> =
+  override suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto> =
     consultar("proyeccion:$escenarioId", ProyeccionDto.serializer()) { api.proyeccion(escenarioId) }
 
   /**
