@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { verificarCredenciales } from "@/lib/auth/contrasena";
-import { firmarToken } from "@/lib/auth/token";
+import { firmarToken, obtenerDuracionSesionSegundos } from "@/lib/auth/token";
 import { respuestaError } from "@/lib/api/respuestas";
 import { prisma } from "@/lib/prisma";
 
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   return Response.json({
     token,
     tipo: "Bearer",
-    expiraEn: 28800,
+    expiraEn: obtenerDuracionSesionSegundos(),
     usuario: {
       id: usuario.id,
       nombre: usuario.nombre,
