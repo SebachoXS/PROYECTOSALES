@@ -7,6 +7,7 @@
 3. Configure `JWT_SECRET` si no se genera automáticamente.
 4. Conserve `JWT_EXPIRES_IN=8h` o use otra duración válida (`s`, `m`, `h`, `d`).
 5. Render ejecutará las migraciones y el build antes de iniciar el servicio.
+6. URL publicada: https://proyecsales.onrender.com
 
 ## Variables de entorno
 

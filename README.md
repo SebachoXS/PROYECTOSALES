@@ -4,6 +4,11 @@ Sistema web **multiempresa** para elaborar el **presupuesto de ventas por el mé
 
 Proyecto del **Grupo 2**.
 
+## Despliegue
+
+- Aplicación web: https://proyecsales.onrender.com
+- API: https://proyecsales.onrender.com/api/v1/
+
 ---
 
 ## Objetivo del Sprint 1
