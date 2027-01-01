@@ -1,5 +1,8 @@
 import type Decimal from "decimal.js";
 
+export type Confiabilidad = "ALTA" | "MEDIA" | "BAJA";
+export type Ajuste = { r2: Decimal; confiabilidad: Confiabilidad };
+
 /** Sumatorias del método de mínimos cuadrados. */
 export type Sumatorias = {
   n: Decimal;

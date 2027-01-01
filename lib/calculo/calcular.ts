@@ -6,6 +6,7 @@ import { construirPresupuesto, validarSubcategorias } from "./presupuesto";
 import { proyectar } from "./proyeccion";
 import { construirResumen } from "./resumen";
 import type {
+  Ajuste,
   LineaEntrada,
   MotivoBloqueo,
   Presupuesto,
@@ -14,6 +15,7 @@ import type {
   Sumatorias,
   ValorNumerico,
 } from "./tipos";
+import { calcularAjuste } from "./ajuste";
 
 /** Entrada del motor: ventas históricas en orden de X (1..n), horizonte y líneas. */
 export type EntradaCalculo = {
@@ -34,6 +36,7 @@ export type ResultadoCalculo =
       a: Decimal;
       b: Decimal;
       ecuacion: string;
+      ajuste: Ajuste | null;
       proyeccion: Proyeccion;
       /** Solo si se pasaron lineas. */
       presupuesto?: Presupuesto;
@@ -65,6 +68,7 @@ export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
   if (motivos.length > 0) return { listo: false, motivos };
 
   const { sumatorias, a, b } = calcularCoeficientes(entrada.unidades);
+  const ajuste = calcularAjuste(entrada.unidades);
   const proyeccion = proyectar(a, b, entrada.unidades.length, entrada.horizonte);
 
   // Supuesto: con solo participaciones también se revisa el remanente, con líneas sin nombre ni precio.
@@ -81,6 +85,7 @@ export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
     a,
     b,
     ecuacion: ecuacionTexto(a, b),
+    ajuste,
     proyeccion,
     ...(entrada.lineas ? { presupuesto, resumen: construirResumen(presupuesto) } : {}),
   };
