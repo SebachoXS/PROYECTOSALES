@@ -35,6 +35,10 @@ totales del presupuesto usan esas mismas etiquetas.
 El resumen del caso 1 agrega `r2: "0.9907"` y
 `confiabilidad: "ALTA"` manteniendo los campos anteriores.
 
+Los tres endpoints del escenario incluyen `tipoCoeficientes`: `"CALCULADOS"` o
+`"MANUALES"`. Con coeficientes manuales, `r2` y `confiabilidad` son `null`. Para
+el caso 1 con a = 766 y b = 80, el total es 3978 unidades y `"152958.00"`.
+
 ## Casos de error
 
 - Sin token: `401`, `NO_AUTENTICADO`, `"Token requerido"`.

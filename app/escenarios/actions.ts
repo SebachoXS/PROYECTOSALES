@@ -31,6 +31,9 @@ function leerFormulario(formData: FormData): EntradaEscenario {
     nombre: String(formData.get("nombre") ?? ""),
     tipoPeriodo: String(formData.get("tipoPeriodo") ?? ""),
     horizonte: String(formData.get("horizonte") ?? ""),
+    tipoCoeficientes: String(formData.get("tipoCoeficientes") ?? "CALCULADOS"),
+    aManual: String(formData.get("aManual") ?? ""),
+    bManual: String(formData.get("bManual") ?? ""),
   };
 }
 
@@ -135,11 +138,18 @@ export async function editarEscenario(
         escenarioId: id,
         descripcion: `Escenario «${datos.nombre}» editado.`,
         datos: {
-          antes: { nombre: actual.nombre, tipoPeriodo: actual.tipoPeriodo, horizonte: actual.horizonte },
+          antes: {
+            nombre: actual.nombre,
+            tipoPeriodo: actual.tipoPeriodo,
+            horizonte: actual.horizonte,
+            tipoCoeficientes: actual.tipoCoeficientes,
+            aManual: actual.aManual?.toString() ?? null,
+            bManual: actual.bManual?.toString() ?? null,
+          },
           despues: datos,
         },
       });
-      // El horizonte cambia la proyección: se guarda el cálculo nuevo.
+      // El horizonte y los coeficientes cambian la proyección: se guarda el cálculo nuevo.
       await registrarCalculo(tx, id, "ESCENARIO");
     });
   } catch (error) {

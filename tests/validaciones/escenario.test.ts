@@ -34,6 +34,52 @@ describe("validarEscenario – nombre y tipo de período", () => {
   });
 });
 
+describe("validarEscenario – coeficientes (HU-11)", () => {
+  const manual = (aManual: string, bManual: string) =>
+    validarEscenario({ ...base, horizonte: "3", tipoCoeficientes: "MANUALES", aManual, bManual });
+
+  it("usa los calculados por defecto e ignora a y b", () => {
+    expect(validarEscenario({ ...base, horizonte: "3" })).toMatchObject({
+      ok: true,
+      datos: { tipoCoeficientes: "CALCULADOS", aManual: null, bManual: null },
+    });
+    expect(
+      validarEscenario({ ...base, horizonte: "3", tipoCoeficientes: "CALCULADOS", aManual: "x", bManual: "5" }),
+    ).toMatchObject({ ok: true, datos: { aManual: null, bManual: null } });
+  });
+
+  it("acepta coma o punto, 4 decimales, 0 y negativos", () => {
+    expect(manual("766", "80.1234")).toMatchObject({ ok: true, datos: { aManual: "766", bManual: "80.1234" } });
+    expect(manual("0", "-20,5")).toMatchObject({ ok: true, datos: { aManual: "0", bManual: "-20.5" } });
+    expect(manual("1", "−3")).toMatchObject({ ok: true, datos: { bManual: "-3" } });
+  });
+
+  it("rechaza vacíos, textos, más de 4 decimales y valores enormes", () => {
+    const vacios = manual("", " ");
+    expect(vacios.ok).toBe(false);
+    if (!vacios.ok) {
+      expect(vacios.errores.aManual).toBe("El coeficiente a es obligatorio.");
+      expect(vacios.errores.bManual).toBe("El coeficiente b es obligatorio.");
+    }
+    expect(manual("abc", "80").ok).toBe(false);
+    expect(manual("766", "80,12345").ok).toBe(false);
+    expect(manual("99999999999", "80").ok).toBe(false);
+  });
+
+  it("muestra a la vez los errores de los coeficientes y del resto", () => {
+    const r = validarEscenario({ nombre: "", tipoPeriodo: "MENSUAL", horizonte: "3", tipoCoeficientes: "MANUALES" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errores.nombre).toBeDefined();
+      expect(r.errores.aManual).toBeDefined();
+    }
+  });
+
+  it("rechaza un tipo desconocido", () => {
+    expect(validarEscenario({ ...base, horizonte: "3", tipoCoeficientes: "OTRO" }).ok).toBe(false);
+  });
+});
+
 describe("nombreCopia", () => {
   it("sin copias previas → «(copia)»", () => {
     expect(nombreCopia("Base", ["Base"])).toBe("Base (copia)");

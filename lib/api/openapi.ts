@@ -193,6 +193,7 @@ export const openApiDocument = {
               "application/json": {
                 example: {
                   escenario: { id: "escenario-id", nombre: "Caso 1", empresa: "Calzados Andinos", unidadMedida: "pares", moneda: "USD", tipoPeriodo: "MENSUAL", horizonte: 3 },
+                  tipoCoeficientes: "CALCULADOS",
                   coeficientes: { a: "760.00", b: "80.00" },
                   ecuacion: "Y = 760 + 80X",
                   interpretacion: "Cada período se venden en promedio 80 pares más.",
@@ -235,6 +236,7 @@ export const openApiDocument = {
               "application/json": {
                 example: {
                   escenario: { id: "escenario-id", nombre: "Caso 1", empresa: "Calzados Andinos", unidadMedida: "pares", moneda: "USD", tipoPeriodo: "MENSUAL", horizonte: 3 },
+                  tipoCoeficientes: "CALCULADOS",
                   lineas: [],
                   totalesPorPeriodo: [
                     { x: 6, etiqueta: "Julio", unidades: 1240, ventas: "47120.00" },
@@ -267,6 +269,7 @@ export const openApiDocument = {
               "application/json": {
                 example: {
                   escenario: { id: "escenario-id", nombre: "Caso 1", empresa: "Calzados Andinos", unidadMedida: "pares", moneda: "USD", tipoPeriodo: "MENSUAL", horizonte: 3 },
+                  tipoCoeficientes: "CALCULADOS",
                   ecuacion: "Y = 760 + 80X",
                   r2: "0.9907",
                   confiabilidad: "ALTA",

@@ -20,6 +20,7 @@ import {
 } from "@/app/_componentes/Iconos";
 import Migas from "@/app/_componentes/Migas";
 import { duplicarEscenario, editarEscenario, eliminarEscenario } from "../actions";
+import InsigniaCoeficientes from "./InsigniaCoeficientes";
 import FormularioEscenario from "../FormularioEscenario";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,7 @@ export default async function FichaEscenarioPage({
               <span className="insignia">{tipo}</span>
               <span className="insignia">Horizonte: {escenario.horizonte} períodos</span>
               <span className="insignia">Unidad: {empresa.unidadMedida}</span>
+              <InsigniaCoeficientes tipo={escenario.tipoCoeficientes} />
             </div>
           </div>
           <div className="cabecera-acciones">
@@ -170,6 +172,9 @@ export default async function FichaEscenarioPage({
             nombre: escenario.nombre,
             tipoPeriodo: escenario.tipoPeriodo,
             horizonte: String(escenario.horizonte),
+            tipoCoeficientes: escenario.tipoCoeficientes,
+            aManual: escenario.aManual?.toString().replace(".", ",") ?? "",
+            bManual: escenario.bManual?.toString().replace(".", ",") ?? "",
           }}
           bloquearTipoPeriodo={n > 0}
           textoBoton="Guardar cambios"

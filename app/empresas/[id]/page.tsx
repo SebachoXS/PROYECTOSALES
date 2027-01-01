@@ -141,6 +141,7 @@ export default async function FichaEmpresaPage({
                   </h3>
                   <p>
                     {NOMBRES_TIPO_PERIODO[e.tipoPeriodo as TipoPeriodo] ?? e.tipoPeriodo} · horizonte {e.horizonte}
+                    {e.tipoCoeficientes === "MANUALES" && " · coeficientes manuales"}
                   </p>
                 </div>
                 {resumen.listo ? (
