@@ -2,7 +2,10 @@ package ec.edu.espoch.proyecsales.ui.grafico
 
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,14 +16,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -30,27 +42,37 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ec.edu.espoch.proyecsales.datos.api.PresupuestoDto
 import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
-import ec.edu.espoch.proyecsales.ui.componentes.BarraSuperior
-import ec.edu.espoch.proyecsales.ui.componentes.ContenidoConsulta
-import ec.edu.espoch.proyecsales.ui.componentes.EstadoConsulta
 import ec.edu.espoch.proyecsales.ui.componentes.FilaDato
 import ec.edu.espoch.proyecsales.ui.componentes.Insignia
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
+import ec.edu.espoch.proyecsales.ui.escenario.TextoComparacion
+import ec.edu.espoch.proyecsales.ui.escenario.TituloSeccion
+import ec.edu.espoch.proyecsales.ui.escenario.colorCategoria
+import ec.edu.espoch.proyecsales.ui.escenario.diferenciaConAnterior
+import ec.edu.espoch.proyecsales.ui.escenario.enFrase
+import ec.edu.espoch.proyecsales.ui.escenario.fracciones
+import ec.edu.espoch.proyecsales.ui.escenario.textoParticipacion
 import ec.edu.espoch.proyecsales.ui.resumen.confiabilidad
 import ec.edu.espoch.proyecsales.ui.tema.Aviso
 import ec.edu.espoch.proyecsales.ui.tema.CasiNegro
 import ec.edu.espoch.proyecsales.ui.tema.EjeGrafico
+import ec.edu.espoch.proyecsales.ui.tema.Fondo
 import ec.edu.espoch.proyecsales.ui.tema.Rejilla
 import ec.edu.espoch.proyecsales.ui.tema.SerieHistorica
 import ec.edu.espoch.proyecsales.ui.tema.SerieNoValida
@@ -60,91 +82,205 @@ import ec.edu.espoch.proyecsales.ui.tema.TemaProyecSales
 import ec.edu.espoch.proyecsales.ui.tema.TextoSecundario
 import ec.edu.espoch.proyecsales.util.SIN_VALOR
 import ec.edu.espoch.proyecsales.util.decimalDeApi
+import ec.edu.espoch.proyecsales.util.formatearDecimal
 import ec.edu.espoch.proyecsales.util.formatearEntero
+import ec.edu.espoch.proyecsales.util.formatearMoneda
 import ec.edu.espoch.proyecsales.util.formatearR2
 import ec.edu.espoch.proyecsales.util.formatearUnidades
+import kotlin.math.floor
 
 /** Mensaje cuando la API no envía los históricos (servidor anterior a TI-10.3). */
 const val SIN_HISTORICOS =
   "El servidor no envió las ventas históricas, así que no se puede dibujar el gráfico. " +
-    "La proyección está en el detalle."
+    "La proyección está en la pestaña Por mes."
 
 /**
- * Gráfico de tendencia (HU-21): ventas históricas, recta de mínimos cuadrados y proyección,
- * con la ecuación y el R². `nombre` es el del escenario elegido, para el subtítulo mientras carga.
+ * Pestaña Gráficos (HU-21 y UI-03): el gráfico de tendencia con el valor del período tocado,
+ * la participación de cada línea y la ecuación. `presupuesto` puede faltar mientras carga.
  */
 @Composable
-fun GraficoScreen(
-  nombre: String,
-  estado: EstadoConsulta<VistaGrafico>,
-  actualizando: Boolean,
-  onReintentar: () -> Unit,
-  onActualizar: () -> Unit,
-  onAtras: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val escenario = (estado as? EstadoConsulta.Contenido)?.datos?.escenario
-  Scaffold(
-    modifier = modifier,
-    topBar = {
-      BarraSuperior(
-        titulo = "Gráfico de tendencia",
-        subtitulo = escenario?.let { "${it.empresa} · ${it.nombre}" } ?: nombre,
-        onAtras = onAtras,
-      )
-    },
-  ) { relleno ->
-    ContenidoConsulta(
-      estado = estado,
-      mensajeVacio = "",
-      onReintentar = onReintentar,
-      actualizando = actualizando,
-      onActualizar = onActualizar,
-      modifier = Modifier.padding(relleno),
-    ) { vista ->
-      ContenidoGrafico(vista)
-    }
-  }
-}
-
-@Composable
-private fun ContenidoGrafico(vista: VistaGrafico) {
+fun PestanaGraficos(vista: VistaGrafico, presupuesto: PresupuestoDto?) {
   val configuracion = LocalConfiguration.current
   val horizontal = configuracion.orientation == Configuration.ORIENTATION_LANDSCAPE
   Column(
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
     vista.advertencias.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Aviso) }
-    if (!vista.tieneHistoricos) {
-      Tarjeta { Text(SIN_HISTORICOS, style = MaterialTheme.typography.bodyLarge, color = TextoSecundario) }
-      TarjetaEcuacion(vista)
-      return@Column
-    }
-    if (horizontal) {
-      // En horizontal el gráfico ocupa el alto visible (sin la barra superior ni los márgenes)
-      // y la ecuación va al lado.
-      val alto = (configuracion.screenHeightDp - 200).coerceAtLeast(180).dp
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tarjeta(Modifier.weight(1.7f)) { GraficoTendencia(vista, Modifier.fillMaxWidth().height(alto)) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          TarjetaEcuacion(vista)
-          Tarjeta { Leyenda(vista) }
-        }
-      }
+    if (vista.tieneHistoricos) {
+      TarjetaTendencia(vista, altoHorizontal = if (horizontal) (configuracion.screenHeightDp - 240).coerceAtLeast(160).dp else null)
     } else {
-      Tarjeta {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          BoxWithConstraints {
-            val alto = (maxWidth * 0.85f).coerceIn(240.dp, 420.dp)
-            GraficoTendencia(vista, Modifier.fillMaxWidth().height(alto))
-          }
-          Leyenda(vista)
+      Tarjeta { Text(SIN_HISTORICOS, style = MaterialTheme.typography.bodyLarge, color = TextoSecundario) }
+    }
+    if (presupuesto != null && presupuesto.lineas.isNotEmpty()) TarjetaParticipacion(presupuesto)
+    TarjetaEcuacion(vista)
+    if (vista.tieneHistoricos) TarjetaValores(vista)
+  }
+}
+
+/** Gráfico de tendencia con el valor del período elegido arriba (al tocar el gráfico). */
+@Composable
+private fun TarjetaTendencia(vista: VistaGrafico, altoHorizontal: Dp?) {
+  val puntos =
+    remember(vista) {
+      vista.historicos.map { it.etiqueta to it.unidades } +
+        vista.proyectados.map { p -> p.etiqueta to p.unidades.takeIf { p.valida } }
+    }
+  val xs = remember(vista) { vista.historicos.map { it.x } + vista.proyectados.map { it.x } }
+  // Por defecto, el primer período proyectado.
+  var indice by rememberSaveable(vista) { mutableIntStateOf(vista.historicos.size.coerceAtMost(xs.lastIndex)) }
+  val (etiqueta, valor) = puntos[indice]
+  val proyectado = indice >= vista.historicos.size
+  Tarjeta {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      TituloSeccion("¿Cuánto se va a vender?", "Toca un período del gráfico para ver su valor.")
+      Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Row(verticalAlignment = Alignment.Bottom) {
+          Text(valor?.let { formatearEntero(it) } ?: SIN_VALOR, style = MaterialTheme.typography.headlineMedium, color = CasiNegro)
+          Text(
+            " ${vista.escenario.unidadMedida}",
+            style = MaterialTheme.typography.titleSmall,
+            color = TextoSecundario,
+            modifier = Modifier.padding(bottom = 4.dp),
+          )
+        }
+        Text(
+          when {
+            valor == null -> "Proyección negativa en ${enFrase(etiqueta)}: no se distribuye."
+            proyectado -> "Se espera vender en ${enFrase(etiqueta)}."
+            else -> "Se vendió en ${enFrase(etiqueta)}."
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = TextoSecundario,
+        )
+        diferenciaConAnterior(puntos, indice)?.let { TextoComparacion(it) }
+      }
+      val seleccionar: (Int) -> Unit = { x -> xs.indexOf(x).takeIf { it >= 0 }?.let { indice = it } }
+      if (altoHorizontal != null) {
+        GraficoTendencia(vista, Modifier.fillMaxWidth().height(altoHorizontal), xs[indice], seleccionar)
+      } else {
+        BoxWithConstraints {
+          val alto = (maxWidth * 0.78f).coerceIn(220.dp, 380.dp)
+          GraficoTendencia(vista, Modifier.fillMaxWidth().height(alto), xs[indice], seleccionar)
         }
       }
-      TarjetaEcuacion(vista)
+      Leyenda(vista)
     }
-    TarjetaValores(vista)
+  }
+}
+
+/** Participación de cada línea en unidades o en dinero, con una dona. */
+@Composable
+private fun TarjetaParticipacion(presupuesto: PresupuestoDto) {
+  var enDinero by rememberSaveable { mutableStateOf(false) }
+  val esc = presupuesto.escenario
+  val lineas = presupuesto.lineas
+  val lider = lineas.maxByOrNull { it.totalUnidades }
+  val valores = lineas.map { if (enDinero) decimalDeApi(it.totalVentas)?.toLong() ?: 0L else it.totalUnidades }
+  Tarjeta {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+      TituloSeccion(
+        "¿Qué se venderá más?",
+        lider?.let { "${it.nombre}: ${textoParticipacion(it.participacion).removeSuffix(" %")} de cada 100 ${esc.unidadMedida}." },
+      )
+      Selector(
+        opciones = listOf(esc.unidadMedida.replaceFirstChar { it.uppercase() }, "Dinero"),
+        elegida = if (enDinero) 1 else 0,
+        onElegir = { enDinero = it == 1 },
+      )
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+          Dona(
+            fracciones = fracciones(valores),
+            descripcion =
+              "Participación por línea: " +
+                lineas.joinToString(", ") {
+                  if (enDinero) "${it.nombre} ${formatearMoneda(decimalDeApi(it.totalVentas), esc.moneda)}"
+                  else "${it.nombre} ${textoParticipacion(it.participacion)}"
+                },
+          )
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+              if (enDinero) formatearDecimal(decimalDeApi(presupuesto.totalVentas) ?: java.math.BigDecimal.ZERO, 0)
+              else formatearEntero(presupuesto.totalUnidades),
+              style = MaterialTheme.typography.titleMedium,
+              color = CasiNegro,
+            )
+            Text(if (enDinero) esc.moneda else esc.unidadMedida, style = MaterialTheme.typography.labelSmall, color = TextoSecundario)
+          }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          lineas.forEachIndexed { i, linea ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Box(Modifier.size(12.dp).clip(CircleShape).background(colorCategoria(i)))
+              Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(linea.nombre, style = MaterialTheme.typography.bodyMedium, color = CasiNegro)
+                Text(
+                  if (enDinero) "${formatearEntero(linea.totalUnidades)} ${esc.unidadMedida}"
+                  else formatearMoneda(decimalDeApi(linea.totalVentas), esc.moneda),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = TextoSecundario,
+                )
+              }
+              Text(
+                if (enDinero) formatearDecimal(decimalDeApi(linea.totalVentas) ?: java.math.BigDecimal.ZERO, 2)
+                else textoParticipacion(linea.participacion),
+                style = MaterialTheme.typography.labelLarge,
+                color = CasiNegro,
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Dos o más opciones; la elegida va en casi negro (como la referencia de diseño). */
+@Composable
+fun Selector(opciones: List<String>, elegida: Int, onElegir: (Int) -> Unit) {
+  Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Fondo).padding(4.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    opciones.forEachIndexed { i, texto ->
+      val activa = i == elegida
+      Box(
+        Modifier.weight(1f)
+          .clip(RoundedCornerShape(10.dp))
+          .background(if (activa) CasiNegro else Fondo)
+          .selectable(selected = activa, role = Role.Tab) { onElegir(i) }
+          .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = if (activa) Superficie else CasiNegro)
+      }
+    }
+  }
+}
+
+/** Dona con una porción por línea, separadas por un espacio del color de la tarjeta. */
+@Composable
+private fun Dona(fracciones: List<Float>, descripcion: String) {
+  Canvas(Modifier.size(140.dp).clearAndSetSemantics { contentDescription = descripcion }) {
+    val grosor = 22.dp.toPx()
+    val separacion = if (fracciones.count { it > 0f } > 1) 2f else 0f
+    var inicio = -90f
+    fracciones.forEachIndexed { i, fraccion ->
+      val barrido = fraccion * 360f
+      if (barrido > 0f) {
+        drawArc(
+          color = colorCategoria(i),
+          startAngle = inicio + separacion / 2,
+          sweepAngle = (barrido - separacion).coerceAtLeast(0.5f),
+          useCenter = false,
+          topLeft = Offset(grosor / 2, grosor / 2),
+          size = Size(size.width - grosor, size.height - grosor),
+          style = Stroke(grosor),
+        )
+      }
+      inicio += barrido
+    }
   }
 }
 
@@ -232,15 +368,34 @@ private fun DrawScope.discontinua() = PathEffect.dashPathEffect(floatArrayOf(6.d
  * Para TalkBack es un solo elemento con la descripción de `descripcionGrafico`.
  */
 @Composable
-fun GraficoTendencia(vista: VistaGrafico, modifier: Modifier = Modifier) {
+fun GraficoTendencia(
+  vista: VistaGrafico,
+  modifier: Modifier = Modifier,
+  seleccionado: Int? = null,
+  onSeleccion: ((Int) -> Unit)? = null,
+) {
   val medidor = rememberTextMeasurer()
   val estiloMarca = MaterialTheme.typography.labelSmall.copy(color = TextoSecundario)
   val estiloTitulo = MaterialTheme.typography.labelMedium.copy(color = CasiNegro, fontWeight = FontWeight.SemiBold)
   val escala = remember(vista) { vista.escala() }
   val descripcion = remember(vista) { descripcionGrafico(vista) }
   val tituloX = remember(vista) { tituloEjeX(vista.escenario.tipoPeriodo) }
-  Canvas(modifier.clearAndSetSemantics { contentDescription = descripcion }) {
-    dibujarGrafico(vista, escala, medidor, estiloMarca, estiloTitulo, tituloX)
+  // Izquierda del área y ancho de un período, guardados al dibujar para saber qué se tocó.
+  val geometria = remember { FloatArray(2) }
+  val alSeleccionar by rememberUpdatedState(onSeleccion)
+  val toque =
+    if (onSeleccion == null) Modifier
+    else
+      Modifier.pointerInput(vista) {
+        detectTapGestures { punto ->
+          if (geometria[1] > 0f) {
+            val x = floor((punto.x - geometria[0]) / geometria[1]).toInt() + 1
+            alSeleccionar?.invoke(x.coerceIn(1, vista.xMaximo))
+          }
+        }
+      }
+  Canvas(modifier.then(toque).clearAndSetSemantics { contentDescription = descripcion }) {
+    dibujarGrafico(vista, escala, medidor, estiloMarca, estiloTitulo, tituloX, seleccionado, geometria)
   }
 }
 
@@ -251,6 +406,8 @@ private fun DrawScope.dibujarGrafico(
   estiloMarca: TextStyle,
   estiloTitulo: TextStyle,
   tituloX: String,
+  seleccionado: Int? = null,
+  geometria: FloatArray? = null,
 ) {
   val espacio = 6.dp.toPx()
   val textosY = escala.marcas.associateWith { formatearEntero(it) }
@@ -263,6 +420,10 @@ private fun DrawScope.dibujarGrafico(
   val arriba = tituloY.size.height + espacio * 2
   val abajo = size.height - altoMarca - tituloEjeX.size.height - espacio * 3
   val lienzo = Lienzo(izquierda, arriba, size.width - izquierda - espacio, abajo - arriba, vista.xMaximo, escala)
+  geometria?.let {
+    it[0] = lienzo.izquierdaArea
+    it[1] = lienzo.anchoPeriodo
+  }
   val ultimoHistorico = vista.historicos.last()
   val inicioProyeccion = lienzo.x(ultimoHistorico.x + 0.5f)
   val derecha = lienzo.izquierdaArea + lienzo.ancho
@@ -322,6 +483,16 @@ private fun DrawScope.dibujarGrafico(
   }
   drawPath(historica, SerieHistorica, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
+  // Período elegido: una guía vertical.
+  if (seleccionado != null && seleccionado in 1..vista.xMaximo) {
+    drawLine(
+      CasiNegro.copy(alpha = 0.35f),
+      Offset(lienzo.x(seleccionado), lienzo.arribaArea),
+      Offset(lienzo.x(seleccionado), lienzo.abajoArea),
+      1.5.dp.toPx(),
+    )
+  }
+
   // Puntos con un anillo del color del fondo para separarlos de las líneas.
   val radio = 4.5.dp.toPx()
   val anillo = 2.dp.toPx()
@@ -336,12 +507,25 @@ private fun DrawScope.dibujarGrafico(
     }
   }
 
-  // Etiquetas del eje X, saltando las que no caben.
+  // El punto elegido, más grande.
+  val elegido =
+    vista.historicos.firstOrNull { it.x == seleccionado }?.let { it.unidades to SerieHistorica }
+      ?: vista.proyectados.firstOrNull { it.x == seleccionado && it.valida }?.let { it.unidades to SerieProyeccion }
+  if (seleccionado != null && elegido != null) {
+    punto(Offset(lienzo.x(seleccionado), lienzo.y(elegido.first.toFloat())), elegido.second, radio * 1.6f, anillo * 1.5f)
+  }
+
+  // Etiquetas del eje X, saltando las que no caben (la del período elegido siempre va).
   val etiquetas = vista.historicos.map { it.x to it.etiqueta } + vista.proyectados.map { it.x to it.etiqueta }
   val medidas = etiquetas.map { (x, texto) -> x to medidor.measure(texto, estiloMarca) }
   val salto = saltoEtiquetas(lienzo.anchoPeriodo, medidas.maxOf { it.second.size.width }.toFloat(), espacio)
+  val indiceElegido = medidas.indexOfFirst { it.first == seleccionado }
   medidas.forEachIndexed { indice, (x, medida) ->
-    if (indice % salto == 0) {
+    val cercaDelElegido = indiceElegido >= 0 && indice != indiceElegido && kotlin.math.abs(indice - indiceElegido) < salto
+    if (indice == indiceElegido) {
+      val negrita = medidor.measure(etiquetas[indice].second, estiloTitulo)
+      drawText(negrita, topLeft = Offset(lienzo.x(x) - negrita.size.width / 2f, lienzo.abajoArea + espacio))
+    } else if (indice % salto == 0 && !cercaDelElegido) {
       drawText(medida, topLeft = Offset(lienzo.x(x) - medida.size.width / 2f, lienzo.abajoArea + espacio))
     }
   }
@@ -356,38 +540,8 @@ private fun DrawScope.punto(centro: Offset, color: Color, radio: Float, anillo: 
   drawCircle(color, radio, centro)
 }
 
-@Preview(name = "Gráfico (caso 1)", showSystemUi = true)
-@Composable
-private fun VistaGraficoCaso1() {
-  TemaProyecSales {
-    GraficoScreen(
-      nombre = "Caso 1 - Sprint Review",
-      estado = EstadoConsulta.Contenido(vistaGrafico(Ejemplo.proyeccionCaso1), 0),
-      actualizando = false,
-      onReintentar = {},
-      onActualizar = {},
-      onAtras = {},
-    )
-  }
-}
-
 @Preview(name = "Gráfico horizontal", widthDp = 800, heightDp = 380)
 @Composable
 private fun VistaGraficoHorizontal() {
-  TemaProyecSales { GraficoTendencia(vistaGrafico(Ejemplo.proyeccionCaso1), Modifier.fillMaxSize()) }
-}
-
-@Preview(name = "Gráfico sin históricos", showSystemUi = true)
-@Composable
-private fun VistaGraficoSinHistoricos() {
-  TemaProyecSales {
-    GraficoScreen(
-      nombre = "Caso 1 - Sprint Review",
-      estado = EstadoConsulta.Contenido(vistaGrafico(Ejemplo.proyeccionCaso1.copy(historicos = null)), 0),
-      actualizando = false,
-      onReintentar = {},
-      onActualizar = {},
-      onAtras = {},
-    )
-  }
+  TemaProyecSales { GraficoTendencia(vistaGrafico(Ejemplo.proyeccionCaso1), Modifier.fillMaxSize(), seleccionado = 6) }
 }
