@@ -95,8 +95,11 @@
 
 .tituloEje {
   fill: var(--tinta-2);
-  font-size: 11px;
-  text-anchor: end;
+  font-size: 12px;
+}
+
+.tituloEjeX {
+  text-anchor: middle;
 }
 
 .zonaProyeccion {
