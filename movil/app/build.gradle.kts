@@ -20,6 +20,18 @@ val urlApiDebug: String =
     ?: "http://10.0.2.2:3000/api/v1/"
 val urlApiRelease: String = providers.gradleProperty("api.url.release").orNull?.trim().orEmpty()
 
+val archivoFirma = rootProject.file("keystore.properties")
+val propiedadesFirma = Properties().apply {
+  if (archivoFirma.exists()) archivoFirma.inputStream().use { load(it) }
+}
+val rutaKeystore = propiedadesFirma.getProperty("storeFile")?.trim().orEmpty()
+val claveKeystore = propiedadesFirma.getProperty("storePassword")?.trim().orEmpty()
+val aliasKeystore = propiedadesFirma.getProperty("keyAlias")?.trim().orEmpty()
+val claveAlias = propiedadesFirma.getProperty("keyPassword")?.trim().orEmpty()
+val tieneConfiguracionFirma =
+  archivoFirma.exists() && rutaKeystore.isNotEmpty() && claveKeystore.isNotEmpty() &&
+    aliasKeystore.isNotEmpty() && claveAlias.isNotEmpty()
+
 android {
   namespace = "ec.edu.espoch.proyecsales"
   compileSdk = 36
@@ -28,7 +40,18 @@ android {
     minSdk = 26
     targetSdk = 36
     versionCode = 1
-    versionName = "1.0"
+    versionName = "1.0.0"
+  }
+
+  signingConfigs {
+    if (tieneConfiguracionFirma) {
+      create("release") {
+        storeFile = rootProject.file(rutaKeystore)
+        storePassword = claveKeystore
+        keyAlias = aliasKeystore
+        keyPassword = claveAlias
+      }
+    }
   }
 
   buildTypes {
@@ -39,6 +62,7 @@ android {
       buildConfigField("String", "API_BASE_URL", "\"$urlApiRelease\"")
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      signingConfig = signingConfigs.findByName("release")
     }
   }
   compileOptions {
@@ -77,6 +101,22 @@ val verificarUrlApiRelease by tasks.registering {
   }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verificarUrlApiRelease) }
+
+val verificarConfiguracionFirmaRelease by tasks.registering {
+  group = "verification"
+  description = "Exige la configuración de firma de release cuando existe la versión release."
+  doLast {
+    if (!tieneConfiguracionFirma) {
+      throw GradleException(
+        "Falta movil/keystore.properties. Cree la clave fuera del repositorio y configure " +
+          "storeFile, storePassword, keyAlias y keyPassword.",
+      )
+    }
+  }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+  dependsOn(verificarConfiguracionFirmaRelease)
+}
 
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
