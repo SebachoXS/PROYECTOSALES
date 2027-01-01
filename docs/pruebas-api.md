@@ -25,6 +25,16 @@ Respuesta esperada: `200`, con `escenario`, `lineas`, `totalesPorPeriodo`,
 `totalUnidades`, `totalVentas` y `controles`. Los importes se devuelven como
 texto con dos decimales.
 
+## Consulta de proyección
+
+La proyección del caso 1 devuelve `r2: "0.9907"`,
+`confiabilidad: "ALTA"` y cinco elementos en `historicos`. Los tres períodos
+proyectados llevan las etiquetas `Julio`, `Agosto` y `Septiembre`. Los
+totales del presupuesto usan esas mismas etiquetas.
+
+El resumen del caso 1 agrega `r2: "0.9907"` y
+`confiabilidad: "ALTA"` manteniendo los campos anteriores.
+
 ## Casos de error
 
 - Sin token: `401`, `NO_AUTENTICADO`, `"Token requerido"`.
