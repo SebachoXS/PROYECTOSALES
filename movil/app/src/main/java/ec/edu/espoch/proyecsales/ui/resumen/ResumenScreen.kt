@@ -38,6 +38,7 @@ import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
 import ec.edu.espoch.proyecsales.ui.componentes.TipoEstado
 import ec.edu.espoch.proyecsales.ui.escenario.TarjetaDestacada
 import ec.edu.espoch.proyecsales.ui.escenario.TituloSeccion
+import ec.edu.espoch.proyecsales.ui.escenario.enFrase
 import ec.edu.espoch.proyecsales.ui.escenario.textoRango
 import ec.edu.espoch.proyecsales.ui.escenario.textosConfiabilidad
 import ec.edu.espoch.proyecsales.ui.tema.AzulClaro
@@ -123,15 +124,15 @@ fun PestanaResumen(resumen: ResumenDto, presupuesto: PresupuestoDto?) {
 private fun TarjetaPrincipal(resumen: ResumenDto, presupuesto: PresupuestoDto?) {
   val esc = resumen.escenario
   val periodos = presupuesto?.totalesPorPeriodo.orEmpty()
+  val primero = periodos.firstOrNull()?.let { nombrePeriodo(it.x, it.etiqueta) }
+  val ultimo = periodos.lastOrNull()?.let { nombrePeriodo(it.x, it.etiqueta) }
   TarjetaDestacada {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
       Text(
-        textoRango(
-          periodos.firstOrNull()?.let { nombrePeriodo(it.x, it.etiqueta) },
-          periodos.lastOrNull()?.let { nombrePeriodo(it.x, it.etiqueta) },
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = Superficie.copy(alpha = 0.75f),
+        "VENTAS BRUTAS ESPERADAS",
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = Superficie.copy(alpha = 0.6f),
       )
       Row(verticalAlignment = Alignment.Bottom) {
         Text(
@@ -147,27 +148,46 @@ private fun TarjetaPrincipal(resumen: ResumenDto, presupuesto: PresupuestoDto?) 
           modifier = Modifier.padding(bottom = 6.dp),
         )
       }
-      textoCrecimiento(resumen.crecimiento)?.let { (texto, sube) ->
-        Text(texto, style = MaterialTheme.typography.labelLarge, color = if (sube) ExitoClaro else AzulClaro)
-      }
       Text(
-        "${formatearUnidades(resumen.totalUnidades, esc.unidadMedida)} en total",
-        style = MaterialTheme.typography.bodySmall,
+        "${textoRango(primero, ultimo)} · ${formatearUnidades(resumen.totalUnidades, esc.unidadMedida)}",
+        style = MaterialTheme.typography.bodyMedium,
         color = Superficie.copy(alpha = 0.75f),
       )
+      textoCrecimiento(resumen.crecimiento)?.let { (texto, sube) ->
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Superficie.copy(alpha = 0.12f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Column(Modifier.weight(1f)) {
+            Text("Crecimiento", style = MaterialTheme.typography.labelMedium, color = Superficie.copy(alpha = 0.6f))
+            Text(
+              explicacionCrecimiento(primero, ultimo),
+              style = MaterialTheme.typography.bodySmall,
+              color = Superficie.copy(alpha = 0.75f),
+            )
+          }
+          Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (sube) ExitoClaro else AzulClaro)
+        }
+      }
     }
   }
 }
 
-/** "↑ 12,90 % de crecimiento" (true si sube); null si la API no lo envía. */
+/** "↑ 12,90 %" (true si sube); null si la API no lo envía. */
 fun textoCrecimiento(crecimiento: String?): Pair<String, Boolean>? {
   val valor = decimalDeApi(crecimiento) ?: return null
   return when (valor.signum()) {
-    1 -> "↑ ${formatearDecimal(valor, 2)} % de crecimiento" to true
-    -1 -> "↓ ${formatearDecimal(valor.abs(), 2)} % menos" to false
-    else -> "Sin crecimiento" to false
+    1 -> "↑ ${formatearDecimal(valor, 2)} %" to true
+    -1 -> "↓ ${formatearDecimal(valor.abs(), 2)} %" to false
+    else -> "0 %" to false
   }
 }
+
+/** Qué compara el crecimiento de la API: ventas del último período frente al primero. */
+fun explicacionCrecimiento(primero: String?, ultimo: String?): String =
+  if (primero == null || ultimo == null || primero == ultimo) {
+    "Último período frente al primero"
+  } else {
+    "Ventas de ${enFrase(ultimo)} frente a ${enFrase(primero)}"
+  }
 
 /** Barras con las ventas de cada período; los no válidos muestran "—". */
 @Composable

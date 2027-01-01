@@ -51,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -78,7 +77,6 @@ import ec.edu.espoch.proyecsales.ui.escenario.IconoPestana
 import ec.edu.espoch.proyecsales.ui.escenario.cantidadPeriodos
 import ec.edu.espoch.proyecsales.ui.escenario.colorCategoria
 import ec.edu.espoch.proyecsales.ui.tema.AzulClaro
-import ec.edu.espoch.proyecsales.ui.tema.AzulProfundo
 import ec.edu.espoch.proyecsales.ui.tema.Aviso
 import ec.edu.espoch.proyecsales.ui.tema.Borde
 import ec.edu.espoch.proyecsales.ui.tema.CasiNegro
@@ -176,7 +174,7 @@ private fun Cabecera(
 ) {
   Column(
     Modifier.fillMaxWidth()
-      .background(Brush.linearGradient(listOf(CasiNegro, AzulProfundo)))
+      .background(CasiNegro)
       .statusBarsPadding()
       .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 20.dp)
   ) {

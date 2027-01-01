@@ -1,5 +1,6 @@
 package ec.edu.espoch.proyecsales.ui.escenario
 
+import ec.edu.espoch.proyecsales.ui.resumen.explicacionCrecimiento
 import ec.edu.espoch.proyecsales.ui.resumen.textoCrecimiento
 import ec.edu.espoch.proyecsales.util.formatearEntero
 import org.junit.Assert.assertEquals
@@ -32,9 +33,9 @@ class PresentacionTest {
 
   @Test
   fun rangoDelHorizonte() {
-    assertEquals("De julio a septiembre se espera vender", textoRango("Julio", "Septiembre"))
-    assertEquals("En julio se espera vender", textoRango("Julio", "Julio"))
-    assertEquals("En total se espera vender", textoRango(null, null))
+    assertEquals("De julio a septiembre", textoRango("Julio", "Septiembre"))
+    assertEquals("En julio", textoRango("Julio", "Julio"))
+    assertEquals("En todo el horizonte", textoRango(null, null))
   }
 
   @Test
@@ -88,8 +89,10 @@ class PresentacionTest {
 
   @Test
   fun crecimientoDelResumen() {
-    assertEquals("↑ 12,90 % de crecimiento" to true, textoCrecimiento("12.90"))
-    assertEquals("↓ 3,20 % menos" to false, textoCrecimiento("-3.20"))
+    assertEquals("↑ 12,90 %" to true, textoCrecimiento("12.90"))
+    assertEquals("↓ 3,20 %" to false, textoCrecimiento("-3.20"))
     assertNull(textoCrecimiento(null))
+    assertEquals("Ventas de octubre frente a julio", explicacionCrecimiento("Julio", "Octubre"))
+    assertEquals("Último período frente al primero", explicacionCrecimiento(null, null))
   }
 }

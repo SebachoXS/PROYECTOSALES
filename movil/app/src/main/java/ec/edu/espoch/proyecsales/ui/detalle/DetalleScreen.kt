@@ -137,12 +137,19 @@ fun PestanaPorMes(
 private fun EncabezadoPeriodo(vista: VistaDetalle, presupuesto: PresupuestoDto, historicos: List<PuntoHistorico>) {
   val esc = vista.escenario
   Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Título y pastilla en una fila; las unidades debajo, para que el nombre del mes no se corte.
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(vista.tituloTotal, style = MaterialTheme.typography.titleLarge, color = CasiNegro, modifier = Modifier.weight(1f, fill = false))
+      Text(
+        vista.tituloTotal,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        color = CasiNegro,
+        maxLines = 1,
+        softWrap = false,
+      )
       if (vista.periodoX != null) Pastilla("Por vender", PrimarioSuave, Primario)
-      Box(Modifier.weight(1f))
-      Text(unidades(vista.total, esc.unidadMedida), style = MaterialTheme.typography.titleMedium, color = CasiNegro)
     }
+    Text(unidades(vista.total, esc.unidadMedida), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = CasiNegro)
     if (vista.periodoX != null) {
       // Se compara con el período anterior: el último vendido o el proyectado previo.
       val puntos =
@@ -159,7 +166,9 @@ private fun EncabezadoPeriodo(vista: VistaDetalle, presupuesto: PresupuestoDto, 
 private fun diferenciaLinea(presupuesto: PresupuestoDto, lineaId: String, periodoX: Int?) =
   periodoX?.let { x ->
     val linea = presupuesto.lineas.firstOrNull { it.id == lineaId } ?: return@let null
-    val puntos = linea.periodos.map { nombrePeriodo(it.x, it.etiqueta) to it.unidades }
+    // Las celdas de cada línea pueden venir sin etiqueta: se usa la del total de ese período.
+    val etiquetas = presupuesto.totalesPorPeriodo.associate { it.x to it.etiqueta }
+    val puntos = linea.periodos.map { nombrePeriodo(it.x, it.etiqueta ?: etiquetas[it.x]) to it.unidades }
     diferenciaConAnterior(puntos, linea.periodos.indexOfFirst { it.x == x })
   }
 
