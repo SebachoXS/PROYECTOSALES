@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { exigirAccesoEscenario } from "@/lib/auth/sesion";
 import type { TipoPeriodo } from "@/lib/constantes";
 import Decimal from "decimal.js";
+import { calcularAjuste } from "@/lib/calculo";
 import { etiquetasProyectadas, NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
 import { DECIMALES_COEFICIENTES, rectaPorPeriodo } from "@/lib/calculo/minimosCuadrados";
 import type { MotivoBloqueo, Presupuesto } from "@/lib/calculo/tipos";
@@ -17,6 +18,7 @@ import { obtenerCalculo } from "@/lib/escenarios/calcular";
 import { formatearDecimal, formatearEntero, formatearFecha } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import Migas from "@/app/_componentes/Migas";
+import { AvisoConfiabilidad, IndicadorConfiabilidad } from "../Confiabilidad";
 import MotivosBloqueo from "../MotivosBloqueo";
 import PestanasCalculo from "../PestanasCalculo";
 import GraficoTendencia from "./GraficoTendencia";
@@ -144,6 +146,8 @@ export default async function ResultadosPage({
   const periodo = NOMBRE_PERIODO_SINGULAR[calculo.tipoPeriodo] ?? "período";
   const nombreColumna = periodo.charAt(0).toUpperCase() + periodo.slice(1);
   const n = sumatorias.n;
+  // R² sale de los históricos del cálculo que se ve, no de los actuales del escenario.
+  const ajuste = calcularAjuste(calculo.historicos.map((h) => h.unidades));
   const paresImpares =
     calculo.ecuacionParesImpares !== null &&
     calculo.aParesImpares !== null &&
@@ -178,6 +182,8 @@ export default async function ResultadosPage({
           <Link href={`/escenarios/${escenario.id}/resultados`}>Ver el cálculo vigente</Link>
         </p>
       )}
+
+      <AvisoConfiabilidad ajuste={ajuste} escenarioId={escenario.id} />
 
       <section className="tarjeta ecuacion-tarjeta">
         <h2>Ecuación de mínimos cuadrados</h2>
@@ -214,6 +220,7 @@ export default async function ResultadosPage({
             {unidad} · {calculo.periodosValidos} de {calculo.horizonte} períodos válidos
           </div>
         </div>
+        <IndicadorConfiabilidad ajuste={ajuste} />
       </div>
 
       <section className="tarjeta">
