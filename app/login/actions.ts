@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { verificarCredenciales } from "@/lib/auth/contrasena";
-import { firmarToken } from "@/lib/auth/token";
+import { firmarToken, obtenerDuracionSesionSegundos } from "@/lib/auth/token";
 import { COOKIE_SESION } from "@/lib/auth/sesion";
 import { prisma } from "@/lib/prisma";
 
@@ -45,7 +45,7 @@ export async function iniciarSesion(formulario: FormData) {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    maxAge: 28800,
+    maxAge: obtenerDuracionSesionSegundos(),
     path: "/",
   });
 

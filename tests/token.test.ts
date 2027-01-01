@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { SignJWT } from "jose";
-import { firmarToken, verificarToken } from "@/lib/auth/token";
+import {
+  firmarToken,
+  obtenerDuracionSesionSegundos,
+  verificarToken,
+} from "@/lib/auth/token";
 
 const secretoValido = "clave-secreta-de-pruebas-con-32-caracteres";
 const secretoAnterior = process.env.JWT_SECRET;
@@ -21,6 +25,14 @@ afterEach(() => {
 });
 
 describe("token JWT", () => {
+  it("convierte la duración configurada a segundos", () => {
+    process.env.JWT_EXPIRES_IN = "8h";
+    expect(obtenerDuracionSesionSegundos()).toBe(28800);
+
+    process.env.JWT_EXPIRES_IN = "5s";
+    expect(obtenerDuracionSesionSegundos()).toBe(5);
+  });
+
   it("firma y verifica un token", async () => {
     process.env.JWT_SECRET = secretoValido;
     const token = await firmarToken({ id: "usuario-1" });

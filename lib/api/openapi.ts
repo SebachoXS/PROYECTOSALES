@@ -112,7 +112,7 @@ export const openApiDocument = {
                 required: ["correo", "contrasena"],
                 properties: {
                   correo: { type: "string", format: "email", example: "gerente@proyecsales.test" },
-                  contrasena: { type: "string", format: "password", example: "Demo2026*" },
+                  contrasena: { type: "string", format: "password" },
                 },
               },
             },

@@ -3,6 +3,10 @@ import { verificarToken } from "@/lib/auth/token";
 
 const COOKIE_SESION = "sesion";
 
+export function crearUrlLogin(request: NextRequest): URL {
+  return new URL("/login", process.env.RENDER_EXTERNAL_URL ?? request.url);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -22,13 +26,13 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(COOKIE_SESION)?.value;
 
   if (!token) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(crearUrlLogin(request));
   }
 
   const resultado = await verificarToken(token);
 
   if (!resultado.valido) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(crearUrlLogin(request));
   }
 
   const encabezados = new Headers(request.headers);
