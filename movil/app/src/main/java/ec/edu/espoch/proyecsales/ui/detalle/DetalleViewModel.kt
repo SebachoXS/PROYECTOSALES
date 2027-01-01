@@ -89,14 +89,17 @@ fun vistaDetalle(presupuesto: PresupuestoDto, periodoX: Int?): VistaDetalle {
 
 /** Detalle por línea, subcategoría y período (HU-20). */
 class DetalleViewModel(private val consultas: Consultas, private val escenarioId: String) : ViewModel() {
-  private val presupuesto = MutableStateFlow<EstadoConsulta<PresupuestoDto>>(EstadoConsulta.Cargando)
+  private val _presupuesto = MutableStateFlow<EstadoConsulta<PresupuestoDto>>(EstadoConsulta.Cargando)
+
+  /** La respuesta completa, para los gráficos por mes y por línea (UI-03). */
+  val presupuesto: StateFlow<EstadoConsulta<PresupuestoDto>> = _presupuesto.asStateFlow()
   private val periodoX = MutableStateFlow<Int?>(null)
 
   private val _actualizando = MutableStateFlow(false)
   val actualizando: StateFlow<Boolean> = _actualizando.asStateFlow()
 
   val estado: StateFlow<EstadoConsulta<VistaDetalle>> =
-    combine(presupuesto, periodoX) { consulta, x ->
+    combine(_presupuesto, periodoX) { consulta, x ->
         when (consulta) {
           is EstadoConsulta.Contenido ->
             EstadoConsulta.Contenido(vistaDetalle(consulta.datos, x), consulta.consultadoEn, consulta.avisoCache)
@@ -113,8 +116,8 @@ class DetalleViewModel(private val consultas: Consultas, private val escenarioId
 
   /** Primera carga y Reintentar. */
   fun cargar() {
-    presupuesto.value = EstadoConsulta.Cargando
-    viewModelScope.launch { presupuesto.value = consultas.presupuesto(escenarioId).aEstado() }
+    _presupuesto.value = EstadoConsulta.Cargando
+    viewModelScope.launch { _presupuesto.value = consultas.presupuesto(escenarioId).aEstado() }
   }
 
   /** Deslizar para actualizar; se conserva el período elegido. */
@@ -122,7 +125,7 @@ class DetalleViewModel(private val consultas: Consultas, private val escenarioId
     if (_actualizando.value) return
     _actualizando.value = true
     viewModelScope.launch {
-      presupuesto.value = consultas.presupuesto(escenarioId).aEstado()
+      _presupuesto.value = consultas.presupuesto(escenarioId).aEstado()
       _actualizando.value = false
     }
   }

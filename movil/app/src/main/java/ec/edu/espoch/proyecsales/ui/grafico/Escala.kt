@@ -38,6 +38,9 @@ data class VistaGrafico(
   /** Coeficientes de la recta Y = a + bX, solo para dibujarla. */
   val a: Float,
   val b: Float,
+  /** Los mismos coeficientes en texto exacto ("760.00"), para comparar con la tendencia. */
+  val coeficienteA: String = "0",
+  val coeficienteB: String = "0",
 ) {
   val tieneHistoricos: Boolean
     get() = historicos.isNotEmpty()
@@ -65,6 +68,8 @@ fun vistaGrafico(proyeccion: ProyeccionDto): VistaGrafico =
       },
     a = decimalDeApi(proyeccion.coeficientes.a)?.toFloat() ?: 0f,
     b = decimalDeApi(proyeccion.coeficientes.b)?.toFloat() ?: 0f,
+    coeficienteA = proyeccion.coeficientes.a,
+    coeficienteB = proyeccion.coeficientes.b,
   )
 
 /** Valor de la recta en X (para dibujar). */

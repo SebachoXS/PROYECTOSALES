@@ -19,16 +19,15 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import ec.edu.espoch.proyecsales.ProyecSalesApp
 import ec.edu.espoch.proyecsales.datos.Repositorio
-import ec.edu.espoch.proyecsales.ui.detalle.DetalleScreen
 import ec.edu.espoch.proyecsales.ui.detalle.DetalleViewModel
-import ec.edu.espoch.proyecsales.ui.grafico.GraficoScreen
+import ec.edu.espoch.proyecsales.ui.escenario.EscenarioScreen
+import ec.edu.espoch.proyecsales.ui.escenario.EstadoEscenario
 import ec.edu.espoch.proyecsales.ui.grafico.GraficoViewModel
 import ec.edu.espoch.proyecsales.ui.inicio.InicioScreen
 import ec.edu.espoch.proyecsales.ui.inicio.InicioViewModel
 import ec.edu.espoch.proyecsales.ui.login.EstadoSesion
 import ec.edu.espoch.proyecsales.ui.login.LoginScreen
 import ec.edu.espoch.proyecsales.ui.login.SesionViewModel
-import ec.edu.espoch.proyecsales.ui.resumen.ResumenScreen
 import ec.edu.espoch.proyecsales.ui.resumen.ResumenViewModel
 
 /**
@@ -87,53 +86,46 @@ private fun PilaConSesion(sesion: Int, nombreUsuario: String, repositorio: Repos
             nombreUsuario = nombreUsuario,
             estado = estado,
             onEmpresa = inicioVm::alternarEmpresa,
-            onEscenario = { pila.add(RutaResumen(it.id, it.nombre)) },
+            onEscenario = { pila.add(RutaEscenario(it.id, it.nombre)) },
             onReintentar = inicioVm::cargarEmpresas,
             onReintentarEscenarios = inicioVm::reintentarEscenarios,
             onActualizar = inicioVm::actualizar,
             onCerrarSesion = onCerrarSesion,
           )
         }
-        entry<RutaResumen>(clazzContentKey = ::clave) { ruta ->
+        entry<RutaEscenario>(clazzContentKey = ::clave) { ruta ->
           val resumenVm: ResumenViewModel = viewModel { ResumenViewModel(repositorio, ruta.escenarioId) }
-          val estado by resumenVm.estado.collectAsStateWithLifecycle()
-          val actualizando by resumenVm.actualizando.collectAsStateWithLifecycle()
-          ResumenScreen(
-            nombre = ruta.nombre,
-            estado = estado,
-            actualizando = actualizando,
-            onReintentar = resumenVm::cargar,
-            onActualizar = resumenVm::actualizar,
-            onVerDetalle = { pila.add(RutaDetalle(ruta.escenarioId, ruta.nombre)) },
-            onVerGrafico = { pila.add(RutaGrafico(ruta.escenarioId, ruta.nombre)) },
-            onAtras = { pila.removeLastOrNull() },
-          )
-        }
-        entry<RutaDetalle>(clazzContentKey = ::clave) { ruta ->
           val detalleVm: DetalleViewModel = viewModel { DetalleViewModel(repositorio, ruta.escenarioId) }
-          val estado by detalleVm.estado.collectAsStateWithLifecycle()
-          val actualizando by detalleVm.actualizando.collectAsStateWithLifecycle()
-          DetalleScreen(
-            nombre = ruta.nombre,
-            estado = estado,
-            actualizando = actualizando,
-            onPeriodo = detalleVm::elegirPeriodo,
-            onReintentar = detalleVm::cargar,
-            onActualizar = detalleVm::actualizar,
-            onAtras = { pila.removeLastOrNull() },
-          )
-        }
-        entry<RutaGrafico>(clazzContentKey = ::clave) { ruta ->
           val graficoVm: GraficoViewModel = viewModel { GraficoViewModel(repositorio, ruta.escenarioId) }
-          val estado by graficoVm.estado.collectAsStateWithLifecycle()
-          val actualizando by graficoVm.actualizando.collectAsStateWithLifecycle()
-          GraficoScreen(
+          val resumen by resumenVm.estado.collectAsStateWithLifecycle()
+          val presupuesto by detalleVm.presupuesto.collectAsStateWithLifecycle()
+          val detalle by detalleVm.estado.collectAsStateWithLifecycle()
+          val grafico by graficoVm.estado.collectAsStateWithLifecycle()
+          val actualizandoResumen by resumenVm.actualizando.collectAsStateWithLifecycle()
+          val actualizandoDetalle by detalleVm.actualizando.collectAsStateWithLifecycle()
+          val actualizandoGrafico by graficoVm.actualizando.collectAsStateWithLifecycle()
+          EscenarioScreen(
             nombre = ruta.nombre,
-            estado = estado,
-            actualizando = actualizando,
-            onReintentar = graficoVm::cargar,
-            onActualizar = graficoVm::actualizar,
-            onAtras = { pila.removeLastOrNull() },
+            estado =
+              EstadoEscenario(
+                resumen = resumen,
+                presupuesto = presupuesto,
+                detalle = detalle,
+                grafico = grafico,
+                actualizando = actualizandoResumen || actualizandoDetalle || actualizandoGrafico,
+              ),
+            onReintentar = {
+              resumenVm.cargar()
+              detalleVm.cargar()
+              graficoVm.cargar()
+            },
+            onActualizar = {
+              resumenVm.actualizar()
+              detalleVm.actualizar()
+              graficoVm.actualizar()
+            },
+            onPeriodo = detalleVm::elegirPeriodo,
+            onMisEmpresas = { pila.removeLastOrNull() },
           )
         }
       },

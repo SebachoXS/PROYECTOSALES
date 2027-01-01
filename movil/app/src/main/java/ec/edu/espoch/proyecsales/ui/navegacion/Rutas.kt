@@ -14,8 +14,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object RutaInicio : NavKey
 
-@Serializable data class RutaResumen(val escenarioId: String, val nombre: String) : NavKey
-
-@Serializable data class RutaDetalle(val escenarioId: String, val nombre: String) : NavKey
-
-@Serializable data class RutaGrafico(val escenarioId: String, val nombre: String) : NavKey
+/** Un escenario con sus pestañas Resumen, Gráficos, Por mes y Confiabilidad (UI-03). */
+@Serializable data class RutaEscenario(val escenarioId: String, val nombre: String) : NavKey

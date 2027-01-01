@@ -59,3 +59,30 @@ val Rejilla = Color(0xFFE7E7E7)
 
 /** Ejes y divisor entre históricos y proyección. */
 val EjeGrafico = Color(0xFFC2C2C2)
+
+/*
+ * Interfaz del escenario (UI-03).
+ */
+
+/** Azul muy oscuro: final del degradado de las tarjetas destacadas (con CasiNegro). */
+val AzulProfundo = Color(0xFF14245E)
+
+/** Azul claro para textos sobre fondo oscuro. */
+val AzulClaro = Color(0xFF9DB7FF)
+
+/** Verde claro para buenas noticias sobre fondo oscuro. */
+val ExitoClaro = Color(0xFF6EE7B7)
+
+/** Barras de ventas ya realizadas (históricos). */
+val BarraHistorica = Color(0xFFC9CED6)
+
+/**
+ * Colores de las líneas de producto, en este orden y sin repetir (validados para daltonismo).
+ * Desde la sexta línea se usa CategoriaOtras; el nombre siempre va escrito al lado.
+ */
+val Categorias = listOf(Color(0xFF1E4FD8), Color(0xFFF47230), Color(0xFF0E9F8A), Color(0xFF8B5CF6), Color(0xFFC8962B))
+val CategoriaOtras = Color(0xFF9AA1AC)
+
+/** Variantes claras de aviso y error para textos y el medidor sobre fondo oscuro. */
+val AvisoClaro = Color(0xFFFDBA74)
+val ErrorClaro = Color(0xFFFCA5A5)
