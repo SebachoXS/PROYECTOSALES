@@ -2,6 +2,7 @@
 export * from "./tipos";
 export { D, aDecimal } from "./decimal";
 export { redondearHalfUp } from "./redondeo";
+export { calcularAjuste, clasificarR2, advertenciaAjuste } from "./ajuste";
 export { repartirConRemanente, type Reparto } from "./distribucion";
 export { construirPresupuesto, validarSubcategorias, type FilaProyeccion } from "./presupuesto";
 export { calcularPresupuesto, type EntradaCalculo, type ResultadoCalculo } from "./calcular";
