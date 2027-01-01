@@ -1,0 +1,39 @@
+.coeficientes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.coeficientes legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  font-weight: 400;
+}
+
+.opcion input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.manuales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+/* a y b solo se ven con "Ingresar a y b"; sin estado, para que se reinicien junto con el formulario. */
+.coeficientes:not(:has(input[value="MANUALES"]:checked)) .manuales {
+  display: none;
+}

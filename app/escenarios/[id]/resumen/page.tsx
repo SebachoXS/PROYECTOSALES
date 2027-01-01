@@ -8,6 +8,7 @@ import { obtenerCalculo } from "@/lib/escenarios/calcular";
 import { formatearDecimal, formatearEntero } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import { AvisoConfiabilidad, IndicadorConfiabilidad } from "../Confiabilidad";
+import InsigniaCoeficientes from "../InsigniaCoeficientes";
 import MotivosBloqueo from "../MotivosBloqueo";
 import PestanasCalculo from "../PestanasCalculo";
 
@@ -46,6 +47,7 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
             <span className="insignia">Horizonte: {escenario.horizonte} períodos</span>
             <span className="insignia">Unidad: {unidad}</span>
             <span className="insignia">Moneda: {moneda}</span>
+            <InsigniaCoeficientes tipo={escenario.tipoCoeficientes} />
           </div>
         </div>
       </div>
@@ -70,6 +72,7 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
   // obtenerCalculo siempre pasa las líneas, así que el motor siempre los devuelve.
   if (!presupuesto || !resumen) throw new Error("El cálculo no devolvió el presupuesto.");
 
+  const manuales = resultado.tipoCoeficientes === "MANUALES";
   const { precioPromedio, crecimiento, lineaLider } = resumen;
   const etiquetas = etiquetasProyectadas(
     escenario.ventas.map((v) => v.etiqueta),
@@ -109,11 +112,11 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
           valor={lineaLider ? lineaLider.nombre : "No aplica"}
           detalle={lineaLider ? `${importe(lineaLider.ventas)} ${moneda}` : "Sin ventas proyectadas"}
         />
-        <IndicadorConfiabilidad ajuste={ajuste} />
+        <IndicadorConfiabilidad ajuste={ajuste} manuales={manuales} />
       </div>
 
       <section className="tarjeta ecuacion-tarjeta">
-        <h2>Ecuación de mínimos cuadrados</h2>
+        <h2>{manuales ? "Ecuación con coeficientes manuales" : "Ecuación de mínimos cuadrados"}</h2>
         <p className="ecuacion-texto">{ecuacion}</p>
       </section>
 

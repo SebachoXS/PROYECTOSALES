@@ -72,6 +72,26 @@ describe("serializar", () => {
     expect(proyeccion?.interpretacion).toBe("Cada año se venden en promedio 80 pares más");
   });
 
+  it("informa el tipo de coeficientes en los tres endpoints (HU-11)", () => {
+    const calculado = crearCalculo(CASO_1);
+    const manual: ResultadoObtenerCalculo = {
+      ...calculado,
+      resultado: calcularPresupuesto({ ...CASO_1, coeficientesManuales: { a: "766", b: "80" } }),
+    };
+
+    for (const serializar of [serializarProyeccion, serializarPresupuesto, serializarResumen]) {
+      expect(serializar(calculado)?.tipoCoeficientes).toBe("CALCULADOS");
+      expect(serializar(manual)?.tipoCoeficientes).toBe("MANUALES");
+    }
+    expect(serializarProyeccion(manual)).toMatchObject({
+      coeficientes: { a: "766.00", b: "80.00" },
+      r2: null,
+      confiabilidad: null,
+      totalUnidades: 3978,
+    });
+    expect(serializarResumen(manual)?.totalVentas).toBe("152958.00");
+  });
+
   it("serializa R², confiabilidad, históricos y etiquetas del caso 1", () => {
     const proyeccion = serializarProyeccion(crearCalculo(CASO_1));
     const presupuesto = serializarPresupuesto(crearCalculo(CASO_1));

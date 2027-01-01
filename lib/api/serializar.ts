@@ -43,6 +43,7 @@ export function serializarProyeccion(calculo: ResultadoObtenerCalculo) {
 
   return {
     escenario: datosEscenario(calculo),
+    tipoCoeficientes: resultado.tipoCoeficientes,
     coeficientes: {
       a: textoDecimal(resultado.a, DECIMALES_COEFICIENTES),
       b: textoDecimal(resultado.b, DECIMALES_COEFICIENTES),
@@ -88,6 +89,7 @@ export function serializarPresupuesto(calculo: ResultadoObtenerCalculo) {
 
   return {
     escenario: datosEscenario(calculo),
+    tipoCoeficientes: resultado.tipoCoeficientes,
     lineas: presupuesto.lineas.map((linea) => ({
       id: linea.id,
       nombre: linea.nombre,
@@ -140,6 +142,7 @@ export function serializarResumen(calculo: ResultadoObtenerCalculo) {
 
   return {
     escenario: datosEscenario(calculo),
+    tipoCoeficientes: resultado.tipoCoeficientes,
     ecuacion: resultado.ecuacion,
     r2: resultado.ajuste?.r2.toFixed(4) ?? null,
     confiabilidad: resultado.ajuste?.confiabilidad ?? null,

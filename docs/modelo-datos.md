@@ -38,6 +38,9 @@ erDiagram
         string nombre
         string tipoPeriodo
         int horizonte
+        string tipoCoeficientes "CALCULADOS o MANUALES"
+        decimal aManual "14,4, opcional"
+        decimal bManual "14,4, opcional"
         timestamptz createdAt
         timestamptz updatedAt
     }
@@ -81,6 +84,7 @@ erDiagram
         decimal sumXY
         decimal a "65,30"
         decimal b "65,30"
+        string tipoCoeficientes
         string ecuacion
         string interpretacion
         decimal total
@@ -165,7 +169,7 @@ La pantalla de Resultados muestra el cálculo **guardado**; ya no calcula en mem
 | `INICIAL` | Datos de ejemplo (seed) |
 | `HISTORICOS` | Al guardar las ventas históricas |
 | `LINEAS` | Al guardar las líneas de producto |
-| `ESCENARIO` | Al editar el escenario (p. ej. el horizonte) |
+| `ESCENARIO` | Al editar el escenario (p. ej. el horizonte o los coeficientes) |
 | `EMPRESA` | Al cambiar la unidad de medida de la empresa |
 | `DUPLICADO` | Al duplicar un escenario |
 | `CONSULTA` | Al abrir Resultados de un escenario que tenía datos pero aún no tenía cálculo guardado |
@@ -195,6 +199,8 @@ En la columna "Restricción", **BD** indica lo que garantiza la base de datos (i
 | `nombre` | String | BD: no vacío, único junto con `empresaId` | Nombre del escenario |
 | `tipoPeriodo` | String | BD: `SEMANAL`, `MENSUAL`, `TRIMESTRAL` o `ANUAL` | Duración de cada período |
 | `horizonte` | Int | BD: de 1 a 12, por defecto 3 | Número de períodos que se proyectan |
+| `tipoCoeficientes` | String | BD: `CALCULADOS` (por defecto) o `MANUALES` | De dónde salen a y b: mínimos cuadrados o escritos por el analista |
+| `aManual` / `bManual` | Decimal(14,4) | BD: obligatorios con `MANUALES`. App: hasta 4 decimales; null con `CALCULADOS` | Coeficientes escritos por el analista |
 | `createdAt` / `updatedAt` | timestamptz | Automáticos | Fechas |
 
 ### VentaHistorica (`venta_historica`)

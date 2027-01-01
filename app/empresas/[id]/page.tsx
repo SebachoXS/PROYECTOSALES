@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { TipoPeriodo } from "@/lib/constantes";
 import { exigirAccesoEmpresa } from "@/lib/auth/sesion";
+import { coeficientesEntrada } from "@/lib/calculo/coeficientes";
 import { resumirEntrada } from "@/lib/calculo/resumen";
 import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { formatearEntero } from "@/lib/formato";
@@ -58,7 +59,12 @@ export default async function FichaEmpresaPage({
     return {
       e,
       unidades,
-      resumen: resumirEntrada({ unidades, horizonte: e.horizonte, lineas: lineasEntrada(e.lineas) }),
+      resumen: resumirEntrada({
+        unidades,
+        horizonte: e.horizonte,
+        lineas: lineasEntrada(e.lineas),
+        coeficientesManuales: coeficientesEntrada(e),
+      }),
     };
   });
   const listos = escenarios.filter((x) => x.resumen.listo).length;
@@ -135,6 +141,7 @@ export default async function FichaEmpresaPage({
                   </h3>
                   <p>
                     {NOMBRES_TIPO_PERIODO[e.tipoPeriodo as TipoPeriodo] ?? e.tipoPeriodo} · horizonte {e.horizonte}
+                    {e.tipoCoeficientes === "MANUALES" && " · coeficientes manuales"}
                   </p>
                 </div>
                 {resumen.listo ? (

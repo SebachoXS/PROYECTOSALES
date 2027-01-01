@@ -8,8 +8,11 @@ const CLASIFICACION: Record<Confiabilidad, { texto: string; insignia: string }> 
   BAJA: { texto: "Confiabilidad baja", insignia: "insignia-aviso" },
 };
 
-/** Indicador de R² con 4 decimales y su clasificación en texto (PA-10.1). */
-export function IndicadorConfiabilidad({ ajuste }: { ajuste: Ajuste | null }) {
+/**
+ * Indicador de R² con 4 decimales y su clasificación en texto (PA-10.1).
+ * Con coeficientes manuales `ajuste` es null: R² mide la recta calculada.
+ */
+export function IndicadorConfiabilidad({ ajuste, manuales }: { ajuste: Ajuste | null; manuales: boolean }) {
   const clasificacion = ajuste && CLASIFICACION[ajuste.confiabilidad];
   return (
     <div className="indicador">
@@ -18,6 +21,8 @@ export function IndicadorConfiabilidad({ ajuste }: { ajuste: Ajuste | null }) {
       <div className="indicador-detalle">
         {clasificacion ? (
           <span className={`insignia ${clasificacion.insignia}`}>{clasificacion.texto}</span>
+        ) : manuales ? (
+          "Coeficientes ingresados manualmente"
         ) : (
           "Todas las ventas históricas son iguales"
         )}

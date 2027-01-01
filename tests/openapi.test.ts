@@ -36,6 +36,9 @@ describe("documentación OpenAPI", () => {
     const resumen = openApiDocument.paths["/escenarios/{id}/resumen"].get
       .responses["200"].content["application/json"].example;
 
+    for (const ejemplo of [proyeccion, presupuesto, resumen]) {
+      expect(ejemplo.tipoCoeficientes).toBe("CALCULADOS");
+    }
     expect(proyeccion.r2).toBe("0.9907");
     expect(proyeccion.confiabilidad).toBe("ALTA");
     expect(proyeccion.historicos).toHaveLength(5);

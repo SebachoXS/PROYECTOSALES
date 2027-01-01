@@ -1,6 +1,8 @@
 import type Decimal from "decimal.js";
+import type { TipoCoeficientes } from "@/lib/constantes";
 import { validarParaCalculo } from "@/lib/validaciones/historicos";
 import { validarParticipacion } from "@/lib/validaciones/lineas";
+import { D } from "./decimal";
 import { calcularCoeficientes, ecuacionTexto } from "./minimosCuadrados";
 import { construirPresupuesto, validarSubcategorias } from "./presupuesto";
 import { proyectar } from "./proyeccion";
@@ -25,6 +27,8 @@ export type EntradaCalculo = {
   lineas?: LineaEntrada[];
   /** Solo participaciones (compatibilidad con el Sprint 1); no devuelve presupuesto. */
   participaciones?: ValorNumerico[];
+  /** Si se pasan, la proyección usa esta recta en vez de la de mínimos cuadrados (HU-11). */
+  coeficientesManuales?: { a: ValorNumerico; b: ValorNumerico };
 };
 
 export type ResultadoCalculo =
@@ -35,7 +39,9 @@ export type ResultadoCalculo =
       sumatorias: Sumatorias;
       a: Decimal;
       b: Decimal;
+      tipoCoeficientes: TipoCoeficientes;
       ecuacion: string;
+      /** null si no se puede calcular o si los coeficientes son manuales. */
       ajuste: Ajuste | null;
       proyeccion: Proyeccion;
       /** Solo si se pasaron lineas. */
@@ -67,8 +73,13 @@ export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
   ];
   if (motivos.length > 0) return { listo: false, motivos };
 
-  const { sumatorias, a, b } = calcularCoeficientes(entrada.unidades);
-  const ajuste = calcularAjuste(entrada.unidades);
+  const calculados = calcularCoeficientes(entrada.unidades);
+  const { sumatorias } = calculados;
+  const manuales = entrada.coeficientesManuales;
+  const a = manuales ? D(manuales.a) : calculados.a;
+  const b = manuales ? D(manuales.b) : calculados.b;
+  // Supuesto: R² mide el ajuste de la recta calculada, no de una escrita a mano.
+  const ajuste = manuales ? null : calcularAjuste(entrada.unidades);
   const proyeccion = proyectar(a, b, entrada.unidades.length, entrada.horizonte);
 
   // Supuesto: con solo participaciones también se revisa el remanente, con líneas sin nombre ni precio.
@@ -84,6 +95,7 @@ export function calcularPresupuesto(entrada: EntradaCalculo): ResultadoCalculo {
     sumatorias,
     a,
     b,
+    tipoCoeficientes: manuales ? "MANUALES" : "CALCULADOS",
     ecuacion: ecuacionTexto(a, b),
     ajuste,
     proyeccion,

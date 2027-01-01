@@ -87,7 +87,10 @@ export default async function HistorialCalculosPage({ params }: { params: Promis
                     <td className="numero fuerte">#{c.numero}</td>
                     <td>{formatearFecha(c.createdAt)}</td>
                     <td>{NOMBRES_ORIGEN[c.origen as OrigenCalculo] ?? c.origen}</td>
-                    <td className="fuerte" style={{ whiteSpace: "nowrap" }}>{c.ecuacion}</td>
+                    <td className="fuerte" style={{ whiteSpace: "nowrap" }}>
+                      {c.ecuacion}
+                      {c.tipoCoeficientes === "MANUALES" && " (manual)"}
+                    </td>
                     <td className="numero">{c.n}</td>
                     <td className="numero">{c.horizonte}</td>
                     <td className="numero">

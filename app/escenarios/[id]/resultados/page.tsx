@@ -19,6 +19,7 @@ import { formatearDecimal, formatearEntero, formatearFecha } from "@/lib/formato
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
 import Migas from "@/app/_componentes/Migas";
 import { AvisoConfiabilidad, IndicadorConfiabilidad } from "../Confiabilidad";
+import InsigniaCoeficientes from "../InsigniaCoeficientes";
 import MotivosBloqueo from "../MotivosBloqueo";
 import PestanasCalculo from "../PestanasCalculo";
 import GraficoTendencia from "./GraficoTendencia";
@@ -100,6 +101,7 @@ export default async function ResultadosPage({
             <span className="insignia insignia-primaria">{tipo}</span>
             <span className="insignia">Horizonte: {calculo?.horizonte ?? escenario.horizonte} períodos</span>
             <span className="insignia">Unidad: {unidad}</span>
+            <InsigniaCoeficientes tipo={calculo?.tipoCoeficientes ?? escenario.tipoCoeficientes} />
           </div>
         </div>
         <div className="cabecera-acciones">
@@ -147,8 +149,11 @@ export default async function ResultadosPage({
   const nombreColumna = periodo.charAt(0).toUpperCase() + periodo.slice(1);
   const n = sumatorias.n;
   // R² sale de los históricos del cálculo que se ve, no de los actuales del escenario.
-  const ajuste = calcularAjuste(calculo.historicos.map((h) => h.unidades));
+  const manuales = calculo.tipoCoeficientes === "MANUALES";
+  const ajuste = manuales ? null : calcularAjuste(calculo.historicos.map((h) => h.unidades));
+  // Con coeficientes manuales no se usa: la proyección sale de a y b escritos.
   const paresImpares =
+    !manuales &&
     calculo.ecuacionParesImpares !== null &&
     calculo.aParesImpares !== null &&
     calculo.bParesImpares !== null &&
@@ -186,7 +191,7 @@ export default async function ResultadosPage({
       <AvisoConfiabilidad ajuste={ajuste} escenarioId={escenario.id} />
 
       <section className="tarjeta ecuacion-tarjeta">
-        <h2>Ecuación de mínimos cuadrados</h2>
+        <h2>{manuales ? "Ecuación con coeficientes manuales" : "Ecuación de mínimos cuadrados"}</h2>
         <p className="ecuacion-texto">{calculo.ecuacion}</p>
         <p className="ecuacion-interpretacion">{calculo.interpretacion}.</p>
         <p className={estilos.guardado}>
@@ -220,7 +225,7 @@ export default async function ResultadosPage({
             {unidad} · {calculo.periodosValidos} de {calculo.horizonte} períodos válidos
           </div>
         </div>
-        <IndicadorConfiabilidad ajuste={ajuste} />
+        <IndicadorConfiabilidad ajuste={ajuste} manuales={manuales} />
       </div>
 
       <section className="tarjeta">
@@ -298,45 +303,58 @@ export default async function ResultadosPage({
           </div>
         </section>
 
-        <section className="tarjeta">
-          <h2>Cálculo de los coeficientes</h2>
-          <dl className="datos">
-            <dt>n</dt>
-            <dd>{formatearEntero(n)}</dd>
-            <dt>ΣX</dt>
-            <dd>{formatearEntero(sumatorias.sumX)}</dd>
-            <dt>ΣY</dt>
-            <dd>{formatearEntero(sumatorias.sumY)}</dd>
-            <dt>ΣX²</dt>
-            <dd>{formatearEntero(sumatorias.sumX2)}</dd>
-            <dt>ΣXY</dt>
-            <dd>{formatearEntero(sumatorias.sumXY)}</dd>
-            <dt>b</dt>
-            <dd>{coeficiente(b)}</dd>
-            <dt>a</dt>
-            <dd>{coeficiente(a)}</dd>
-          </dl>
-          {centrada ? (
-            <div className={estilos.formulas}>
-              <p>b = ΣXY / ΣX² = {coeficiente(b)}</p>
-              <p>a = ΣY / n = {coeficiente(a)}</p>
-            </div>
-          ) : (
-            <div className={estilos.formulas}>
-              <p>b = (n·ΣXY − ΣX·ΣY) / (n·ΣX² − (ΣX)²)</p>
-              <p>
-                b = ({n}·{formatearEntero(sumatorias.sumXY)} − {formatearEntero(sumatorias.sumX)}·
-                {formatearEntero(sumatorias.sumY)}) / ({n}·{formatearEntero(sumatorias.sumX2)} −{" "}
-                {formatearEntero(sumatorias.sumX)}²) = {coeficiente(b)}
-              </p>
-              <p>a = (ΣY − b·ΣX) / n</p>
-              <p>
-                a = ({formatearEntero(sumatorias.sumY)} − {coeficiente(b)}·{formatearEntero(sumatorias.sumX)}) /{" "}
-                {n} = {coeficiente(a)}
-              </p>
-            </div>
-          )}
-        </section>
+        {manuales ? (
+          <section className="tarjeta">
+            <h2>Coeficientes ingresados manualmente</h2>
+            <p>La proyección usa estos valores en lugar de los calculados con mínimos cuadrados.</p>
+            <dl className="datos">
+              <dt>a</dt>
+              <dd>{formatearDecimal(a, 4, { sinCerosSobrantes: true })}</dd>
+              <dt>b</dt>
+              <dd>{formatearDecimal(b, 4, { sinCerosSobrantes: true })}</dd>
+            </dl>
+          </section>
+        ) : (
+          <section className="tarjeta">
+            <h2>Cálculo de los coeficientes</h2>
+            <dl className="datos">
+              <dt>n</dt>
+              <dd>{formatearEntero(n)}</dd>
+              <dt>ΣX</dt>
+              <dd>{formatearEntero(sumatorias.sumX)}</dd>
+              <dt>ΣY</dt>
+              <dd>{formatearEntero(sumatorias.sumY)}</dd>
+              <dt>ΣX²</dt>
+              <dd>{formatearEntero(sumatorias.sumX2)}</dd>
+              <dt>ΣXY</dt>
+              <dd>{formatearEntero(sumatorias.sumXY)}</dd>
+              <dt>b</dt>
+              <dd>{coeficiente(b)}</dd>
+              <dt>a</dt>
+              <dd>{coeficiente(a)}</dd>
+            </dl>
+            {centrada ? (
+              <div className={estilos.formulas}>
+                <p>b = ΣXY / ΣX² = {coeficiente(b)}</p>
+                <p>a = ΣY / n = {coeficiente(a)}</p>
+              </div>
+            ) : (
+              <div className={estilos.formulas}>
+                <p>b = (n·ΣXY − ΣX·ΣY) / (n·ΣX² − (ΣX)²)</p>
+                <p>
+                  b = ({n}·{formatearEntero(sumatorias.sumXY)} − {formatearEntero(sumatorias.sumX)}·
+                  {formatearEntero(sumatorias.sumY)}) / ({n}·{formatearEntero(sumatorias.sumX2)} −{" "}
+                  {formatearEntero(sumatorias.sumX)}²) = {coeficiente(b)}
+                </p>
+                <p>a = (ΣY − b·ΣX) / n</p>
+                <p>
+                  a = ({formatearEntero(sumatorias.sumY)} − {coeficiente(b)}·{formatearEntero(sumatorias.sumX)}) /{" "}
+                  {n} = {coeficiente(a)}
+                </p>
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       {paresImpares && (
