@@ -3,6 +3,7 @@ package ec.edu.espoch.proyecsales.ui.grafico
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +23,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +57,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,6 +67,7 @@ import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.ui.componentes.FilaDato
 import ec.edu.espoch.proyecsales.ui.componentes.Insignia
 import ec.edu.espoch.proyecsales.ui.componentes.Tarjeta
+import ec.edu.espoch.proyecsales.ui.escenario.Pastilla
 import ec.edu.espoch.proyecsales.ui.escenario.TextoComparacion
 import ec.edu.espoch.proyecsales.ui.escenario.TituloSeccion
 import ec.edu.espoch.proyecsales.ui.escenario.colorCategoria
@@ -70,8 +77,11 @@ import ec.edu.espoch.proyecsales.ui.escenario.fracciones
 import ec.edu.espoch.proyecsales.ui.escenario.textoParticipacion
 import ec.edu.espoch.proyecsales.ui.resumen.confiabilidad
 import ec.edu.espoch.proyecsales.ui.tema.Aviso
+import ec.edu.espoch.proyecsales.ui.tema.Borde
 import ec.edu.espoch.proyecsales.ui.tema.CasiNegro
 import ec.edu.espoch.proyecsales.ui.tema.EjeGrafico
+import ec.edu.espoch.proyecsales.ui.tema.ErrorRojo
+import ec.edu.espoch.proyecsales.ui.tema.Exito
 import ec.edu.espoch.proyecsales.ui.tema.Fondo
 import ec.edu.espoch.proyecsales.ui.tema.Rejilla
 import ec.edu.espoch.proyecsales.ui.tema.SerieHistorica
@@ -303,18 +313,86 @@ private fun TarjetaEcuacion(vista: VistaGrafico) {
 @Composable
 private fun TarjetaValores(vista: VistaGrafico) {
   val unidad = vista.escenario.unidadMedida
+  val forma = RoundedCornerShape(12.dp)
   Tarjeta {
     Column {
-      Text("Valores del gráfico", style = MaterialTheme.typography.titleSmall)
-      vista.historicos.forEach { FilaDato("${it.etiqueta} · real", formatearUnidades(it.unidades, unidad)) }
-      vista.proyectados.forEach {
-        FilaDato(
-          "${it.etiqueta} · proyección",
-          if (it.valida) formatearUnidades(it.unidades, unidad) else SIN_VALOR,
-        )
+      Text("Valores del gráfico", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      Text(
+        "Unidades de cada período y cuánto cambian frente al anterior.",
+        style = MaterialTheme.typography.bodySmall,
+        color = TextoSecundario,
+      )
+      Spacer(Modifier.height(12.dp))
+      Column(Modifier.fillMaxWidth().clip(forma).border(1.dp, Borde, forma)) {
+        FilaTabla(Modifier.background(Fondo)) {
+          Celda("Período", PESO_PERIODO, encabezado = true)
+          Celda("Tipo", PESO_TIPO, encabezado = true)
+          Celda(unidad.replaceFirstChar { it.uppercase() }, PESO_UNIDADES, encabezado = true, alFinal = true)
+          Celda("Cambio", PESO_CAMBIO, encabezado = true, alFinal = true)
+        }
+        filasValores(vista).forEach { fila ->
+          HorizontalDivider(color = Borde)
+          FilaTabla(if (fila.proyeccion) Modifier.background(SerieProyeccion.copy(alpha = 0.05f)) else Modifier) {
+            Celda(fila.periodo, PESO_PERIODO)
+            Box(Modifier.weight(PESO_TIPO)) {
+              if (fila.proyeccion) {
+                Pastilla("Proyección", SerieProyeccion.copy(alpha = 0.14f), CasiNegro)
+              } else {
+                Pastilla("Real", Fondo, TextoSecundario)
+              }
+            }
+            Celda(fila.unidades?.let { formatearEntero(it) } ?: SIN_VALOR, PESO_UNIDADES, alFinal = true, negrita = true)
+            Celda(
+              textoCambio(fila.cambio),
+              PESO_CAMBIO,
+              alFinal = true,
+              color =
+                when {
+                  fila.cambio == null || fila.cambio == 0L -> TextoSecundario
+                  fila.cambio > 0 -> Exito
+                  else -> ErrorRojo
+                },
+            )
+          }
+        }
       }
     }
   }
+}
+
+private const val PESO_PERIODO = 1.25f
+private const val PESO_TIPO = 1.3f
+private const val PESO_UNIDADES = 1.15f
+private const val PESO_CAMBIO = 0.8f
+
+@Composable
+private fun FilaTabla(modifier: Modifier = Modifier, celdas: @Composable RowScope.() -> Unit) {
+  Row(
+    modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    content = celdas,
+  )
+}
+
+@Composable
+private fun RowScope.Celda(
+  texto: String,
+  peso: Float,
+  encabezado: Boolean = false,
+  alFinal: Boolean = false,
+  negrita: Boolean = false,
+  color: Color = if (encabezado) TextoSecundario else CasiNegro,
+) {
+  Text(
+    texto,
+    modifier = Modifier.weight(peso),
+    style = if (encabezado) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
+    fontWeight = if (encabezado || negrita) FontWeight.SemiBold else FontWeight.Normal,
+    color = color,
+    textAlign = if (alFinal) TextAlign.End else TextAlign.Start,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+  )
 }
 
 private enum class Muestra { HISTORICA, PROYECCION, RECTA, NO_VALIDA }

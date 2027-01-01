@@ -59,6 +59,7 @@ fun NavegacionApp() {
         PilaConSesion(
           sesion = actual.numero,
           nombreUsuario = actual.usuario.nombre,
+          rolUsuario = actual.usuario.rol,
           repositorio = repositorio,
           onCerrarSesion = sesionVm::cerrarSesion,
         )
@@ -67,7 +68,7 @@ fun NavegacionApp() {
 }
 
 @Composable
-private fun PilaConSesion(sesion: Int, nombreUsuario: String, repositorio: Repositorio, onCerrarSesion: () -> Unit) {
+private fun PilaConSesion(sesion: Int, nombreUsuario: String, rolUsuario: String, repositorio: Repositorio, onCerrarSesion: () -> Unit) {
   // Los ViewModel y el estado de cada pantalla se guardan con esta clave. Sin el número de
   // sesión, al volver a ingresar se reutilizaba la pantalla de la sesión anterior.
   fun clave(ruta: NavKey): Any = "$sesion|$ruta"
@@ -91,6 +92,7 @@ private fun PilaConSesion(sesion: Int, nombreUsuario: String, repositorio: Repos
             onReintentarEscenarios = inicioVm::reintentarEscenarios,
             onActualizar = inicioVm::actualizar,
             onCerrarSesion = onCerrarSesion,
+            rolUsuario = rolUsuario,
           )
         }
         entry<RutaEscenario>(clazzContentKey = ::clave) { ruta ->

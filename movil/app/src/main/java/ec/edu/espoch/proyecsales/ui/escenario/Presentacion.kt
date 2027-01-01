@@ -52,9 +52,9 @@ fun textoDiferencia(diferencia: Diferencia): String {
 /** Encabezado del total: "De julio a septiembre se espera vender". */
 fun textoRango(primero: String?, ultimo: String?): String =
   when {
-    primero == null || ultimo == null -> "En total se espera vender"
-    primero == ultimo -> "En ${enFrase(primero)} se espera vender"
-    else -> "De ${enFrase(primero)} a ${enFrase(ultimo)} se espera vender"
+    primero == null || ultimo == null -> "En todo el horizonte"
+    primero == ultimo -> "En ${enFrase(primero)}"
+    else -> "De ${enFrase(primero)} a ${enFrase(ultimo)}"
   }
 
 /** Participación de la API ("45.00") sin ceros de más: "45 %", "12,5 %". */

@@ -23,6 +23,29 @@ import kotlin.math.pow
 /** Venta real de un período anterior. */
 data class PuntoHistorico(val x: Int, val etiqueta: String, val unidades: Long)
 
+/** Fila de la tabla de valores: `cambio` es la resta con la fila anterior (null si falta alguna). */
+data class FilaValor(val periodo: String, val proyeccion: Boolean, val unidades: Long?, val cambio: Long?)
+
+/** Filas de la tabla: primero lo vendido y luego lo proyectado, cada una con su cambio. */
+fun filasValores(vista: VistaGrafico): List<FilaValor> {
+  val filas =
+    vista.historicos.map { FilaValor(it.etiqueta, false, it.unidades, null) } +
+      vista.proyectados.map { FilaValor(it.etiqueta, true, it.unidades.takeIf { _ -> it.valida }, null) }
+  return filas.mapIndexed { i, fila ->
+    val anterior = filas.getOrNull(i - 1)?.unidades
+    fila.copy(cambio = if (fila.unidades != null && anterior != null) fila.unidades - anterior else null)
+  }
+}
+
+/** "+170", "−400", "0"; "—" si no hay cambio. */
+fun textoCambio(cambio: Long?): String =
+  when {
+    cambio == null -> "—"
+    cambio > 0 -> "+${ec.edu.espoch.proyecsales.util.formatearEntero(cambio)}"
+    cambio < 0 -> "−${ec.edu.espoch.proyecsales.util.formatearEntero(-cambio)}"
+    else -> "0"
+  }
+
 /** Período proyectado; `valida` es false si la proyección es negativa. */
 data class PuntoProyectado(val x: Int, val etiqueta: String, val unidades: Long, val valida: Boolean)
 

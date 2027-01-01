@@ -64,9 +64,6 @@ val EjeGrafico = Color(0xFFC2C2C2)
  * Interfaz del escenario (UI-03).
  */
 
-/** Azul muy oscuro: final del degradado de las tarjetas destacadas (con CasiNegro). */
-val AzulProfundo = Color(0xFF14245E)
-
 /** Azul claro para textos sobre fondo oscuro. */
 val AzulClaro = Color(0xFF9DB7FF)
 

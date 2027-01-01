@@ -1,6 +1,7 @@
 package ec.edu.espoch.proyecsales.ui.grafico
 
 import ec.edu.espoch.proyecsales.datos.api.JsonApi
+import ec.edu.espoch.proyecsales.datos.ejemplo.Ejemplo
 import ec.edu.espoch.proyecsales.datos.api.PeriodoProyeccionDto
 import ec.edu.espoch.proyecsales.datos.api.ProyeccionDto
 import ec.edu.espoch.proyecsales.util.formatearEntero
@@ -119,5 +120,26 @@ class EscalaTest {
     assertEquals("Mes", tituloEjeX("MENSUAL"))
     assertEquals("Trimestre", tituloEjeX("TRIMESTRAL"))
     assertEquals("Período", tituloEjeX("OTRO"))
+  }
+
+  @Test
+  fun tablaDeValoresConElCambioFrenteAlAnterior() {
+    val vista = vistaGrafico(Ejemplo.proyeccionCaso1)
+    val filas = filasValores(vista)
+    assertEquals(vista.historicos.size + vista.proyectados.size, filas.size)
+    assertEquals(null, filas.first().cambio) // la primera no tiene anterior
+    assertEquals(false, filas.first().proyeccion)
+    assertEquals(true, filas.last().proyeccion)
+    filas.zipWithNext().forEach { (antes, despues) ->
+      assertEquals(despues.unidades!! - antes.unidades!!, despues.cambio)
+    }
+  }
+
+  @Test
+  fun textoDelCambio() {
+    assertEquals("+170", textoCambio(170))
+    assertEquals("−400", textoCambio(-400))
+    assertEquals("0", textoCambio(0))
+    assertEquals("—", textoCambio(null))
   }
 }

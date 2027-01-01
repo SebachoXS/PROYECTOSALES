@@ -2,6 +2,7 @@ package ec.edu.espoch.proyecsales.ui.escenario
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -29,8 +29,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import ec.edu.espoch.proyecsales.ui.tema.AzulProfundo
 import ec.edu.espoch.proyecsales.ui.tema.CasiNegro
+import ec.edu.espoch.proyecsales.ui.tema.Superficie
 import ec.edu.espoch.proyecsales.ui.tema.CategoriaOtras
 import ec.edu.espoch.proyecsales.ui.tema.Categorias
 import ec.edu.espoch.proyecsales.ui.tema.Exito
@@ -47,7 +47,8 @@ fun TarjetaDestacada(modifier: Modifier = Modifier, contenido: @Composable () ->
     modifier
       .fillMaxWidth()
       .clip(RoundedCornerShape(20.dp))
-      .background(Brush.linearGradient(listOf(CasiNegro, AzulProfundo)))
+      .background(CasiNegro)
+      .border(1.dp, Superficie.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
       .padding(20.dp)
   ) {
     contenido()
