@@ -1,8 +1,11 @@
 import { DECIMALES_COEFICIENTES } from "@/lib/calculo/minimosCuadrados";
 import type Decimal from "decimal.js";
 import type { ResultadoObtenerCalculo } from "@/lib/escenarios/calcular";
-import { interpretacion } from "@/lib/calculo";
-import { NOMBRE_PERIODO_SINGULAR } from "@/lib/calculo/etiquetas";
+import { advertenciaAjuste, interpretacion } from "@/lib/calculo";
+import {
+  etiquetasProyectadas,
+  NOMBRE_PERIODO_SINGULAR,
+} from "@/lib/calculo/etiquetas";
 
 function textoDecimal(valor: Decimal, decimales = 2): string {
   return valor.toFixed(decimales);
@@ -27,6 +30,17 @@ export function serializarProyeccion(calculo: ResultadoObtenerCalculo) {
     return null;
   }
 
+  const etiquetasHistoricas = calculo.escenario.ventas.map(
+    (venta) => venta.etiqueta,
+  );
+  const etiquetas = etiquetasProyectadas(
+    etiquetasHistoricas,
+    resultado.proyeccion.periodos.length,
+  );
+  const advertencias = [...resultado.proyeccion.advertencias];
+  const advertencia = advertenciaAjuste(resultado.ajuste);
+  if (advertencia) advertencias.push(advertencia);
+
   return {
     escenario: datosEscenario(calculo),
     coeficientes: {
@@ -41,14 +55,21 @@ export function serializarProyeccion(calculo: ResultadoObtenerCalculo) {
       // Igual que la web: "mes", "trimestre"…, no el valor interno (MENSUAL).
       NOMBRE_PERIODO_SINGULAR[calculo.escenario.tipoPeriodo] ?? "período",
     ),
-    r2: null,
-    periodos: resultado.proyeccion.periodos.map((periodo) => ({
+    r2: resultado.ajuste?.r2.toFixed(4) ?? null,
+    confiabilidad: resultado.ajuste?.confiabilidad ?? null,
+    historicos: calculo.escenario.ventas.map((venta) => ({
+      x: venta.x,
+      etiqueta: venta.etiqueta ?? `Período ${venta.x}`,
+      unidades: venta.unidades,
+    })),
+    periodos: resultado.proyeccion.periodos.map((periodo, indice) => ({
       x: periodo.x,
+      etiqueta: etiquetas[indice],
       unidades: periodo.unidades.toNumber(),
       valida: periodo.valida,
     })),
     totalUnidades: resultado.proyeccion.total.toNumber(),
-    advertencias: resultado.proyeccion.advertencias,
+    advertencias,
   };
 }
 
@@ -60,6 +81,10 @@ export function serializarPresupuesto(calculo: ResultadoObtenerCalculo) {
   }
 
   const presupuesto = resultado.presupuesto;
+  const etiquetas = etiquetasProyectadas(
+    calculo.escenario.ventas.map((venta) => venta.etiqueta),
+    presupuesto.totalesPorPeriodo.length,
+  );
 
   return {
     escenario: datosEscenario(calculo),
@@ -89,8 +114,9 @@ export function serializarPresupuesto(calculo: ResultadoObtenerCalculo) {
         totalVentas: textoDecimal(subcategoria.totalVentas),
       })),
     })),
-    totalesPorPeriodo: presupuesto.totalesPorPeriodo.map((periodo) => ({
+    totalesPorPeriodo: presupuesto.totalesPorPeriodo.map((periodo, indice) => ({
       x: periodo.x,
+      etiqueta: etiquetas[indice],
       unidades: periodo.unidades?.toNumber() ?? null,
       ventas: periodo.ventas ? textoDecimal(periodo.ventas) : null,
     })),
@@ -115,6 +141,8 @@ export function serializarResumen(calculo: ResultadoObtenerCalculo) {
   return {
     escenario: datosEscenario(calculo),
     ecuacion: resultado.ecuacion,
+    r2: resultado.ajuste?.r2.toFixed(4) ?? null,
+    confiabilidad: resultado.ajuste?.confiabilidad ?? null,
     totalUnidades: resumen.totalUnidades.toNumber(),
     totalVentas: textoDecimal(resumen.totalVentas),
     precioPromedio:
