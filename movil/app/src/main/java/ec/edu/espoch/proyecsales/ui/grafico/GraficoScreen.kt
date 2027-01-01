@@ -122,8 +122,9 @@ private fun ContenidoGrafico(vista: VistaGrafico) {
       return@Column
     }
     if (horizontal) {
-      // En horizontal el gráfico ocupa el alto visible y la ecuación va al lado.
-      val alto = (configuracion.screenHeightDp - 150).coerceAtLeast(200).dp
+      // En horizontal el gráfico ocupa el alto visible (sin la barra superior ni los márgenes)
+      // y la ecuación va al lado.
+      val alto = (configuracion.screenHeightDp - 200).coerceAtLeast(180).dp
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Tarjeta(Modifier.weight(1.7f)) { GraficoTendencia(vista, Modifier.fillMaxWidth().height(alto)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
