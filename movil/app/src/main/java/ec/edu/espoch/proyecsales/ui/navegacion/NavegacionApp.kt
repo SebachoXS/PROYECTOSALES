@@ -21,6 +21,8 @@ import ec.edu.espoch.proyecsales.ProyecSalesApp
 import ec.edu.espoch.proyecsales.datos.Repositorio
 import ec.edu.espoch.proyecsales.ui.detalle.DetalleScreen
 import ec.edu.espoch.proyecsales.ui.detalle.DetalleViewModel
+import ec.edu.espoch.proyecsales.ui.grafico.GraficoScreen
+import ec.edu.espoch.proyecsales.ui.grafico.GraficoViewModel
 import ec.edu.espoch.proyecsales.ui.inicio.InicioScreen
 import ec.edu.espoch.proyecsales.ui.inicio.InicioViewModel
 import ec.edu.espoch.proyecsales.ui.login.EstadoSesion
@@ -53,9 +55,10 @@ fun NavegacionApp() {
       )
     }
     is EstadoSesion.ConSesion ->
-      // Una pila por usuario: al volver a ingresar se empieza de cero.
-      key(actual.usuario.id) {
+      // Una pila por sesión: al volver a ingresar se empieza de cero.
+      key(actual.numero) {
         PilaConSesion(
+          sesion = actual.numero,
           nombreUsuario = actual.usuario.nombre,
           repositorio = repositorio,
           onCerrarSesion = sesionVm::cerrarSesion,
@@ -65,7 +68,10 @@ fun NavegacionApp() {
 }
 
 @Composable
-private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCerrarSesion: () -> Unit) {
+private fun PilaConSesion(sesion: Int, nombreUsuario: String, repositorio: Repositorio, onCerrarSesion: () -> Unit) {
+  // Los ViewModel y el estado de cada pantalla se guardan con esta clave. Sin el número de
+  // sesión, al volver a ingresar se reutilizaba la pantalla de la sesión anterior.
+  fun clave(ruta: NavKey): Any = "$sesion|$ruta"
   val pila = rememberNavBackStack(RutaInicio)
   NavDisplay(
     backStack = pila,
@@ -74,7 +80,7 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
       listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
     entryProvider =
       entryProvider<NavKey> {
-        entry<RutaInicio> {
+        entry<RutaInicio>(clazzContentKey = ::clave) {
           val inicioVm: InicioViewModel = viewModel { InicioViewModel(repositorio) }
           val estado by inicioVm.estado.collectAsStateWithLifecycle()
           InicioScreen(
@@ -88,7 +94,7 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
             onCerrarSesion = onCerrarSesion,
           )
         }
-        entry<RutaResumen> { ruta ->
+        entry<RutaResumen>(clazzContentKey = ::clave) { ruta ->
           val resumenVm: ResumenViewModel = viewModel { ResumenViewModel(repositorio, ruta.escenarioId) }
           val estado by resumenVm.estado.collectAsStateWithLifecycle()
           val actualizando by resumenVm.actualizando.collectAsStateWithLifecycle()
@@ -99,11 +105,11 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
             onReintentar = resumenVm::cargar,
             onActualizar = resumenVm::actualizar,
             onVerDetalle = { pila.add(RutaDetalle(ruta.escenarioId, ruta.nombre)) },
-            onVerGrafico = {}, // HU-21 (reserva).
+            onVerGrafico = { pila.add(RutaGrafico(ruta.escenarioId, ruta.nombre)) },
             onAtras = { pila.removeLastOrNull() },
           )
         }
-        entry<RutaDetalle> { ruta ->
+        entry<RutaDetalle>(clazzContentKey = ::clave) { ruta ->
           val detalleVm: DetalleViewModel = viewModel { DetalleViewModel(repositorio, ruta.escenarioId) }
           val estado by detalleVm.estado.collectAsStateWithLifecycle()
           val actualizando by detalleVm.actualizando.collectAsStateWithLifecycle()
@@ -114,6 +120,19 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
             onPeriodo = detalleVm::elegirPeriodo,
             onReintentar = detalleVm::cargar,
             onActualizar = detalleVm::actualizar,
+            onAtras = { pila.removeLastOrNull() },
+          )
+        }
+        entry<RutaGrafico>(clazzContentKey = ::clave) { ruta ->
+          val graficoVm: GraficoViewModel = viewModel { GraficoViewModel(repositorio, ruta.escenarioId) }
+          val estado by graficoVm.estado.collectAsStateWithLifecycle()
+          val actualizando by graficoVm.actualizando.collectAsStateWithLifecycle()
+          GraficoScreen(
+            nombre = ruta.nombre,
+            estado = estado,
+            actualizando = actualizando,
+            onReintentar = graficoVm::cargar,
+            onActualizar = graficoVm::actualizar,
             onAtras = { pila.removeLastOrNull() },
           )
         }

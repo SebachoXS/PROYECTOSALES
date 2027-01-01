@@ -19,7 +19,11 @@ sealed interface EstadoSesion {
 
   data object SinSesion : EstadoSesion
 
-  data class ConSesion(val usuario: UsuarioDto) : EstadoSesion
+  /**
+   * `numero` cambia en cada inicio de sesión: las pantallas lo usan en su clave para no
+   * reutilizar el estado de una sesión anterior (por ejemplo, el error de una sesión vencida).
+   */
+  data class ConSesion(val usuario: UsuarioDto, val numero: Int = 0) : EstadoSesion
 }
 
 /** Milisegundos de espera tras los que se avisa que el servidor puede estar despertando (TI-18.2). */
@@ -34,11 +38,14 @@ class SesionViewModel(private val repositorio: Repositorio) : ViewModel() {
   val estado: StateFlow<EstadoSesion> = _estado.asStateFlow()
 
   private val _login = MutableStateFlow(EstadoLogin())
+
+  /** Cuántas sesiones se han abierto desde que arrancó la app. */
+  private var sesiones = 0
   val login: StateFlow<EstadoLogin> = _login.asStateFlow()
 
   init {
     viewModelScope.launch {
-      _estado.value = repositorio.sesionGuardada()?.let(EstadoSesion::ConSesion) ?: EstadoSesion.SinSesion
+      _estado.value = repositorio.sesionGuardada()?.let { EstadoSesion.ConSesion(it, ++sesiones) } ?: EstadoSesion.SinSesion
     }
     viewModelScope.launch {
       repositorio.sesionExpirada.collect {
@@ -67,7 +74,7 @@ class SesionViewModel(private val repositorio: Repositorio) : ViewModel() {
         is Resultado.Exito -> {
           // La contraseña se descarta en cuanto se usa (B.2).
           _login.value = EstadoLogin(correo = actual.correo.trim())
-          _estado.value = EstadoSesion.ConSesion(resultado.datos)
+          _estado.value = EstadoSesion.ConSesion(resultado.datos, ++sesiones)
         }
         is Resultado.Error ->
           _login.update { it.copy(cargando = false, conectandoLento = false, error = resultado.mensaje) }
