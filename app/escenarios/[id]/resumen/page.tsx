@@ -7,6 +7,7 @@ import type { TipoPeriodo } from "@/lib/constantes";
 import { obtenerCalculo } from "@/lib/escenarios/calcular";
 import { formatearDecimal, formatearEntero } from "@/lib/formato";
 import { NOMBRES_TIPO_PERIODO } from "@/lib/validaciones/escenario";
+import { AvisoConfiabilidad, IndicadorConfiabilidad } from "../Confiabilidad";
 import MotivosBloqueo from "../MotivosBloqueo";
 import PestanasCalculo from "../PestanasCalculo";
 
@@ -65,7 +66,7 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  const { presupuesto, resumen, ecuacion, proyeccion } = resultado;
+  const { presupuesto, resumen, ecuacion, ajuste, proyeccion } = resultado;
   // obtenerCalculo siempre pasa las líneas, así que el motor siempre los devuelve.
   if (!presupuesto || !resumen) throw new Error("El cálculo no devolvió el presupuesto.");
 
@@ -84,6 +85,8 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
           {advertencia}
         </p>
       ))}
+
+      <AvisoConfiabilidad ajuste={ajuste} escenarioId={escenario.id} />
 
       <div className="indicadores">
         <Indicador titulo="Ventas brutas totales" valor={importe(resumen.totalVentas)} detalle={moneda} />
@@ -106,6 +109,7 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
           valor={lineaLider ? lineaLider.nombre : "No aplica"}
           detalle={lineaLider ? `${importe(lineaLider.ventas)} ${moneda}` : "Sin ventas proyectadas"}
         />
+        <IndicadorConfiabilidad ajuste={ajuste} />
       </div>
 
       <section className="tarjeta ecuacion-tarjeta">
