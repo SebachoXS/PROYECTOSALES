@@ -2,6 +2,7 @@ import type { LineaProducto } from "@prisma/client";
 import {
   aDecimal,
   calcularPresupuesto,
+  coeficientesEntrada,
   type LineaEntrada,
   type ResultadoCalculo,
 } from "@/lib/calculo";
@@ -63,6 +64,7 @@ export async function obtenerCalculo(
     unidades: escenario.ventas.map((v) => v.unidades),
     horizonte: escenario.horizonte,
     lineas: lineasEntrada(escenario.lineas),
+    coeficientesManuales: coeficientesEntrada(escenario),
   });
 
   return { escenario, resultado };

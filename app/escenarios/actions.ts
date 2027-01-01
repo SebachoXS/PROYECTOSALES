@@ -179,6 +179,9 @@ export async function duplicarEscenario(id: string): Promise<void> {
         nombre: nombreCopia(original.nombre, hermanos.map((h) => h.nombre)),
         tipoPeriodo: original.tipoPeriodo,
         horizonte: original.horizonte,
+        tipoCoeficientes: original.tipoCoeficientes,
+        aManual: original.aManual,
+        bManual: original.bManual,
         ventas: {
           create: original.ventas.map(({ x, etiqueta, unidades }) => ({ x, etiqueta, unidades })),
         },

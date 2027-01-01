@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
+import type { TipoCoeficientes } from "@/lib/constantes";
 import { calcularPresupuesto } from "./calcular";
 import { etiquetasProyectadas, NOMBRE_PERIODO_SINGULAR } from "./etiquetas";
 import {
@@ -29,6 +30,8 @@ export type EntradaCalculo = {
   horizonte: number;
   unidadMedida: string;
   moneda: string;
+  /** Solo si el escenario usa a y b escritos por el analista (HU-11). */
+  coeficientesManuales?: { a: Decimal.Value; b: Decimal.Value };
   /** Ventas en orden de X (1..n). */
   historicos: { x: number; etiqueta: string | null; unidades: number }[];
   /** Líneas del nivel principal en orden. */
@@ -62,12 +65,13 @@ export type CalculoPreparado = {
   sumXY: Decimal;
   a: Decimal;
   b: Decimal;
+  tipoCoeficientes: TipoCoeficientes;
   ecuacion: string;
   interpretacion: string;
   total: Decimal;
   periodosValidos: number;
   advertencias: string[];
-  /** Comprobación por pares e impares (X centrada, ΣX = 0). */
+  /** Comprobación por pares e impares (X centrada, ΣX = 0); siempre de los históricos, aunque a y b sean manuales. */
   paresImpares: { paso: 1 | 2; sumX2: Decimal; sumXY: Decimal; a: Decimal; b: Decimal; ecuacion: string };
   historicos: {
     x: number;
@@ -108,6 +112,13 @@ export function huellaEntrada(entrada: EntradaCalculo): string {
       new Decimal(l.participacion).toFixed(2),
       new Decimal(l.precio).toFixed(2),
     ]),
+    // Solo si son manuales: así no cambian las huellas ya guardadas.
+    ...(entrada.coeficientesManuales && {
+      coeficientesManuales: [
+        new Decimal(entrada.coeficientesManuales.a).toFixed(4),
+        new Decimal(entrada.coeficientesManuales.b).toFixed(4),
+      ],
+    }),
   };
   return createHash("sha256").update(JSON.stringify(normalizada)).digest("hex");
 }
@@ -124,6 +135,7 @@ export function prepararCalculo(
   const resultado = calcularPresupuesto({
     unidades,
     horizonte: entrada.horizonte,
+    coeficientesManuales: entrada.coeficientesManuales,
     lineas: entrada.lineas.map((l) => ({
       id: String(l.orden),
       nombre: l.nombre,
@@ -160,6 +172,7 @@ export function prepararCalculo(
       sumXY: sumatorias.sumXY,
       a: aGuardar(a),
       b: aGuardar(b),
+      tipoCoeficientes: resultado.tipoCoeficientes,
       ecuacion: ecuacionTexto(a, b),
       interpretacion: interpretacion(a, b, entrada.unidadMedida, periodo),
       total: proyeccion.total,

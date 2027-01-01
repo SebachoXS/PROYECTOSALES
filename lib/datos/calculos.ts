@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { coeficientesEntrada } from "@/lib/calculo/coeficientes";
 import { prepararCalculo } from "@/lib/calculo/registro";
 import { formatearEntero } from "@/lib/formato";
 import { registrarBitacora } from "./bitacora";
@@ -66,6 +67,7 @@ export async function registrarCalculo(
     horizonte: escenario.horizonte,
     unidadMedida: escenario.empresa.unidadMedida,
     moneda: escenario.empresa.moneda,
+    coeficientesManuales: coeficientesEntrada(escenario),
     historicos: escenario.ventas.map((v) => ({ x: v.x, etiqueta: v.etiqueta, unidades: v.unidades })),
     lineas: escenario.lineas.map((l) => ({
       orden: l.orden,
@@ -126,6 +128,7 @@ export async function registrarCalculo(
       sumXY: c.sumXY.toString(),
       a: c.a.toString(),
       b: c.b.toString(),
+      tipoCoeficientes: c.tipoCoeficientes,
       ecuacion: c.ecuacion,
       interpretacion: c.interpretacion,
       total: c.total.toString(),
@@ -177,7 +180,7 @@ export async function registrarCalculo(
     descripcion: `Cálculo #${numero} de «${escenario.nombre}»: ${c.ecuacion}; total proyectado ${formatearEntero(
       c.total,
     )} ${c.unidadMedida}.`,
-    datos: { origen, numero, ecuacion: c.ecuacion, a: c.a, b: c.b, total: c.total, n: c.n },
+    datos: { origen, numero, ecuacion: c.ecuacion, a: c.a, b: c.b, tipoCoeficientes: c.tipoCoeficientes, total: c.total, n: c.n },
   });
 
   return { estado: "creado", calculoId: creado.id, numero };

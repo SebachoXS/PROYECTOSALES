@@ -20,12 +20,12 @@ datasource db {
 }
 
 model Empresa {
-  id                String      @id @default(cuid())
+  id                String           @id @default(cuid())
   nombre            String
   /// Nombre sin mayúsculas ni espacios sobrantes; garantiza la unicidad.
-  nombreNormalizado String      @unique
+  nombreNormalizado String           @unique
   unidadMedida      String
-  moneda            String      @default("USD")
+  moneda            String           @default("USD")
   createdAt         DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime         @updatedAt @db.Timestamptz(3)
   escenarios        Escenario[]
@@ -35,19 +35,24 @@ model Empresa {
 }
 
 model Escenario {
-  id          String           @id @default(cuid())
-  empresaId   String
-  empresa     Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  nombre      String
+  id               String           @id @default(cuid())
+  empresaId        String
+  empresa          Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nombre           String
   /// Valores permitidos: SEMANAL | MENSUAL | TRIMESTRAL | ANUAL
-  tipoPeriodo String
+  tipoPeriodo      String
   /// Períodos a proyectar: entero de 1 a 12.
-  horizonte   Int              @default(3)
-  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
-  ventas      VentaHistorica[]
-  lineas      LineaProducto[]
-  calculos    Calculo[]
+  horizonte        Int              @default(3)
+  /// Recta con que se proyecta: CALCULADOS (mínimos cuadrados) | MANUALES (aManual y bManual)
+  tipoCoeficientes String           @default("CALCULADOS")
+  /// Coeficientes escritos por el analista; obligatorios si tipoCoeficientes es MANUALES.
+  aManual          Decimal?         @db.Decimal(14, 4)
+  bManual          Decimal?         @db.Decimal(14, 4)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  ventas           VentaHistorica[]
+  lineas           LineaProducto[]
+  calculos         Calculo[]
 
   @@unique([empresaId, nombre])
   @@map("escenario")
@@ -95,44 +100,46 @@ model LineaProducto {
 /// Un cálculo de mínimos cuadrados guardado. Es inmutable: si cambian los datos
 /// del escenario se crea un cálculo nuevo y el anterior deja de ser vigente.
 model Calculo {
-  id              String             @id @default(cuid())
-  escenarioId     String
-  escenario       Escenario          @relation(fields: [escenarioId], references: [id], onDelete: Cascade)
+  id          String    @id @default(cuid())
+  escenarioId String
+  escenario   Escenario @relation(fields: [escenarioId], references: [id], onDelete: Cascade)
   /// Número correlativo dentro del escenario: 1, 2, 3…
-  numero          Int
+  numero      Int
   /// true solo en el cálculo que corresponde a los datos actuales.
-  vigente         Boolean            @default(true)
+  vigente     Boolean   @default(true)
   /// Qué lo generó: INICIAL | HISTORICOS | LINEAS | ESCENARIO | EMPRESA | DUPLICADO | CONSULTA | METODO
-  origen          String
+  origen      String
   /// SHA-256 de los datos de entrada: evita guardar dos veces el mismo cálculo.
-  huella          String
+  huella      String
   /// X_CONSECUTIVA (X = 1..n, como el Excel; el actual) | X_CENTRADA (pares e impares como principal, cálculos antiguos)
-  metodo          String
+  metodo      String
   /// Distancia entre valores de X del método principal: 1, o 2 con X_CENTRADA y n par.
-  paso            Int
+  paso        Int
 
   // Copia de los datos del escenario y la empresa en el momento del cálculo.
-  tipoPeriodo     String
-  horizonte       Int
-  unidadMedida    String
-  moneda          String
+  tipoPeriodo  String
+  horizonte    Int
+  unidadMedida String
+  moneda       String
 
   // Sumatorias con la X del método principal.
-  n               Int
-  sumX            Decimal            @db.Decimal(38, 0)
-  sumY            Decimal            @db.Decimal(38, 0)
-  sumX2           Decimal            @db.Decimal(38, 0)
-  sumXY           Decimal            @db.Decimal(38, 0)
+  n     Int
+  sumX  Decimal @db.Decimal(38, 0)
+  sumY  Decimal @db.Decimal(38, 0)
+  sumX2 Decimal @db.Decimal(38, 0)
+  sumXY Decimal @db.Decimal(38, 0)
 
   // Recta Y = a + bX con precisión completa (30 decimales).
-  a               Decimal            @db.Decimal(65, 30)
-  b               Decimal            @db.Decimal(65, 30)
-  ecuacion        String
-  interpretacion  String
+  /// CALCULADOS | MANUALES: de dónde salen a y b.
+  tipoCoeficientes String  @default("CALCULADOS")
+  a                Decimal @db.Decimal(65, 30)
+  b                Decimal @db.Decimal(65, 30)
+  ecuacion         String
+  interpretacion   String
 
   // Proyección.
   /// Suma de las unidades redondeadas de los períodos válidos.
-  total           Decimal            @db.Decimal(38, 0)
+  total           Decimal  @db.Decimal(38, 0)
   periodosValidos Int
   advertencias    String[]
 
@@ -144,10 +151,10 @@ model Calculo {
   bParesImpares        Decimal? @db.Decimal(65, 30)
   ecuacionParesImpares String?
 
-  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
-  historicos      CalculoHistorico[]
-  lineas          CalculoLinea[]
-  periodos        CalculoPeriodo[]
+  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
+  historicos CalculoHistorico[]
+  lineas     CalculoLinea[]
+  periodos   CalculoPeriodo[]
 
   @@unique([escenarioId, numero])
   @@index([escenarioId, vigente])

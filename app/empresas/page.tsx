@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { coeficientesEntrada } from "@/lib/calculo/coeficientes";
 import { resumirEntrada } from "@/lib/calculo/resumen";
 import { lineasEntrada } from "@/lib/escenarios/calcular";
 import { formatearEntero } from "@/lib/formato";
@@ -49,6 +50,7 @@ export default async function EmpresasPage({
         unidades: e.ventas.map((v) => v.unidades),
         horizonte: e.horizonte,
         lineas: lineasEntrada(e.lineas),
+        coeficientesManuales: coeficientesEntrada(e),
       }),
     }));
     const destacado = resumenes.find((r) => r.resumen.listo) ?? resumenes.find((r) => r.unidades.length > 1);

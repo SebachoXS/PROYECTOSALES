@@ -10,6 +10,11 @@ export const TIPOS_PERIODO = [
 
 export type TipoPeriodo = (typeof TIPOS_PERIODO)[number];
 
+/** De dónde salen a y b: mínimos cuadrados o escritos por el analista (HU-11). */
+export const TIPOS_COEFICIENTES = ["CALCULADOS", "MANUALES"] as const;
+
+export type TipoCoeficientes = (typeof TIPOS_COEFICIENTES)[number];
+
 export const ROLES = ["ADMINISTRADOR", "ANALISTA", "GERENTE"] as const;
 
 export type Rol = (typeof ROLES)[number];
