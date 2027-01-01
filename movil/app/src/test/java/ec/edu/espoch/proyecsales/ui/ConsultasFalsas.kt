@@ -48,7 +48,12 @@ class ConsultasFalsas : Consultas {
     return presupuesto
   }
 
-  override suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto> = ERROR_SERVIDOR
+  var proyeccion: Resultado<ProyeccionDto> = ERROR_SERVIDOR
+
+  override suspend fun proyeccion(escenarioId: String): Resultado<ProyeccionDto> {
+    consultadas += "proyeccion:$escenarioId"
+    return proyeccion
+  }
 }
 
 /** viewModelScope usa Dispatchers.Main: en las pruebas se reemplaza por uno que ejecuta al instante. */

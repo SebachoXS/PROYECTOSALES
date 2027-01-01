@@ -21,6 +21,8 @@ import ec.edu.espoch.proyecsales.ProyecSalesApp
 import ec.edu.espoch.proyecsales.datos.Repositorio
 import ec.edu.espoch.proyecsales.ui.detalle.DetalleScreen
 import ec.edu.espoch.proyecsales.ui.detalle.DetalleViewModel
+import ec.edu.espoch.proyecsales.ui.grafico.GraficoScreen
+import ec.edu.espoch.proyecsales.ui.grafico.GraficoViewModel
 import ec.edu.espoch.proyecsales.ui.inicio.InicioScreen
 import ec.edu.espoch.proyecsales.ui.inicio.InicioViewModel
 import ec.edu.espoch.proyecsales.ui.login.EstadoSesion
@@ -99,7 +101,7 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
             onReintentar = resumenVm::cargar,
             onActualizar = resumenVm::actualizar,
             onVerDetalle = { pila.add(RutaDetalle(ruta.escenarioId, ruta.nombre)) },
-            onVerGrafico = {}, // HU-21 (reserva).
+            onVerGrafico = { pila.add(RutaGrafico(ruta.escenarioId, ruta.nombre)) },
             onAtras = { pila.removeLastOrNull() },
           )
         }
@@ -114,6 +116,19 @@ private fun PilaConSesion(nombreUsuario: String, repositorio: Repositorio, onCer
             onPeriodo = detalleVm::elegirPeriodo,
             onReintentar = detalleVm::cargar,
             onActualizar = detalleVm::actualizar,
+            onAtras = { pila.removeLastOrNull() },
+          )
+        }
+        entry<RutaGrafico> { ruta ->
+          val graficoVm: GraficoViewModel = viewModel { GraficoViewModel(repositorio, ruta.escenarioId) }
+          val estado by graficoVm.estado.collectAsStateWithLifecycle()
+          val actualizando by graficoVm.actualizando.collectAsStateWithLifecycle()
+          GraficoScreen(
+            nombre = ruta.nombre,
+            estado = estado,
+            actualizando = actualizando,
+            onReintentar = graficoVm::cargar,
+            onActualizar = graficoVm::actualizar,
             onAtras = { pila.removeLastOrNull() },
           )
         }

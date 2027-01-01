@@ -17,3 +17,5 @@ import kotlinx.serialization.Serializable
 @Serializable data class RutaResumen(val escenarioId: String, val nombre: String) : NavKey
 
 @Serializable data class RutaDetalle(val escenarioId: String, val nombre: String) : NavKey
+
+@Serializable data class RutaGrafico(val escenarioId: String, val nombre: String) : NavKey

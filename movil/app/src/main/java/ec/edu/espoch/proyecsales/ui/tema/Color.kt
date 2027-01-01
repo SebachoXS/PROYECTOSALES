@@ -39,3 +39,23 @@ val AvisoSuave = Color(0xFFFDF1E7)
 /** Errores. */
 val ErrorRojo = Color(0xFFD92D20)
 val ErrorRojoSuave = Color(0xFFFDECEA)
+
+/*
+ * Gráfico de tendencia (HU-21): los mismos colores del gráfico de la web
+ * (app/escenarios/[id]/resultados/grafico.module.css), ya validados para daltonismo.
+ */
+
+/** Ventas históricas. */
+val SerieHistorica = Color(0xFF257DE0)
+
+/** Proyección. */
+val SerieProyeccion = Color(0xFFF47230)
+
+/** Período con proyección negativa (no válido). */
+val SerieNoValida = Color(0xFFDC3C3D)
+
+/** Líneas guía del gráfico. */
+val Rejilla = Color(0xFFE7E7E7)
+
+/** Ejes y divisor entre históricos y proyección. */
+val EjeGrafico = Color(0xFFC2C2C2)
